@@ -1,0 +1,316 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:budget_tracker/app/app.dart';
+import 'package:budget_tracker/features/budget/presentation/budget_screen.dart';
+import 'package:budget_tracker/features/reports/presentation/reports_screen.dart';
+import 'package:budget_tracker/features/settings/presentation/settings_screen.dart';
+import 'package:budget_tracker/features/transactions/presentation/transactions_screen.dart';
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  testWidgets('Dashboard renders separate PHP and USD totals and 6 nav tabs',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Good afternoon, Alex'), findsOneWidget);
+    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('PHP'), findsOneWidget);
+    expect(find.text('USD'), findsOneWidget);
+    expect(find.text('₱84,620.50'), findsOneWidget);
+    expect(find.text(r'$1,420.00'), findsOneWidget);
+
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Transactions'), findsOneWidget);
+    expect(find.text('Budget'), findsOneWidget);
+    expect(find.text('Utang List'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Hide amounts'));
+    await tester.pumpAndSettle();
+    expect(find.text('₱ ••••••'), findsOneWidget);
+    expect(find.text(r'$ ••••••'), findsOneWidget);
+
+    await tester.tap(find.text('Empty'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your financial notebook is ready'), findsOneWidget);
+
+    await tester.tap(find.text('Error'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unable to load your data'), findsOneWidget);
+  });
+
+  testWidgets('Dark theme renders cleanly on compact mobile width',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialThemeMode: ThemeMode.dark),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('Monthly Budget Overview'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Upcoming Debt Payments'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Upcoming Debt Payments'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Recent Transactions'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Recent Transactions'), findsOneWidget);
+  });
+
+  testWidgets('Transactions screen supports PHP/USD, filters, states, and form validation',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Transactions').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filtered Summary'), findsOneWidget);
+    final txScrollable = find
+        .descendant(
+          of: find.byType(TransactionsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Weekly Groceries — Landers'),
+      250,
+      scrollable: txScrollable,
+    );
+    expect(find.text('Weekly Groceries — Landers'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Freelance UI Consultation'),
+      250,
+      scrollable: txScrollable,
+    );
+    expect(find.text('Freelance UI Consultation'), findsOneWidget);
+
+    // Scroll back to top to tap Add Transaction
+    await tester.fling(txScrollable, const Offset(0, 600), 1000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Transaction'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Transaction'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid amount greater than 0'), findsOneWidget);
+    expect(find.text('Please enter a description'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    // Empty state
+    await tester.tap(find.text('Empty').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No transactions yet'), findsOneWidget);
+  });
+
+  testWidgets('Budget screen renders separate PHP/USD overview, exceeded state, and validation',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp(initialThemeMode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Budget').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Monthly Budget Overview'), findsOneWidget);
+    final budgetScrollable = find
+        .descendant(
+          of: find.byType(BudgetScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Exceeded'),
+      250,
+      scrollable: budgetScrollable,
+    );
+    expect(find.text('Exceeded'), findsOneWidget);
+
+    // Scroll back to top to tap Add Budget
+    await tester.fling(budgetScrollable, const Offset(0, 600), 1000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Budget'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Budget'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter a budget name'), findsOneWidget);
+    expect(find.text('Enter a monthly limit greater than 0'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    // Empty state
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BudgetScreen),
+        matching: find.text('Empty'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No budgets for this month'), findsOneWidget);
+  });
+
+  testWidgets('Utang List renders debts, details, and blocks over-payment',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Utang List').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Remaining Balances'), findsOneWidget);
+    expect(find.text('BPI Blue Mastercard (BPI)'), findsOneWidget);
+
+    // Open debt details
+    await tester.tap(find.text('BPI Blue Mastercard (BPI)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment History'), findsOneWidget);
+
+    // Open Add Payment and test exceeding remaining balance (8500)
+    await tester.tap(find.text('Add Payment'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '9000');
+    await tester.tap(find.text('Record Payment'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Payment cannot exceed remaining balance'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    // Empty state
+    await tester.tap(find.text('Empty').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No debts recorded'), findsOneWidget);
+  });
+
+  testWidgets('Reports screen supports PHP/USD separation, currency switch, and date filtering',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Reports').last);
+    await tester.pumpAndSettle();
+
+    // Default PHP report
+    expect(find.text('Period Summary (PHP)'), findsOneWidget);
+    expect(find.text('₱62,500.00'), findsOneWidget);
+
+    // Switch to USD
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ReportsScreen),
+        matching: find.text(r'$  USD'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Period Summary (USD)'), findsOneWidget);
+    expect(find.text(r'$850.00'), findsOneWidget);
+
+    // Date range filter updates totals
+    await tester.tap(find.text('Full Month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Days 1–15').last);
+    await tester.pumpAndSettle();
+    expect(find.text(r'$442.00'), findsOneWidget);
+
+    // Empty state
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ReportsScreen),
+        matching: find.text('Empty'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No report data for this period'), findsOneWidget);
+  });
+
+  testWidgets('Settings switches theme immediately and shares privacy masking across screens',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alex Rivera'), findsOneWidget);
+
+    // Theme switching: Light -> Dark
+    final settingsScroll = find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      250,
+      scrollable: settingsScroll,
+    );
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    final appWidget = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(appWidget.themeMode, ThemeMode.dark);
+
+    // Enable Hide Financial Amounts in Settings
+    await tester.scrollUntilVisible(
+      find.text('Hide Financial Amounts'),
+      250,
+      scrollable: settingsScroll,
+    );
+    await tester.tap(find.text('Hide Financial Amounts'));
+    await tester.pumpAndSettle();
+
+    // Verify Dashboard reflects shared privacy masking
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(find.text('₱ ••••••'), findsOneWidget);
+    expect(find.text(r'$ ••••••'), findsOneWidget);
+
+    // Verify Reports also reflects shared privacy masking
+    await tester.tap(find.text('Reports').last);
+    await tester.pumpAndSettle();
+    expect(find.text('₱ ••••••'), findsWidgets);
+  });
+}

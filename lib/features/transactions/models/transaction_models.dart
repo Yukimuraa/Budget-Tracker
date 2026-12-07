@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/transaction_list_item.dart';
+
+class TransactionRecord {
+  const TransactionRecord({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.date,
+    required this.amount,
+    required this.currency,
+    required this.type,
+    required this.icon,
+    this.receiptLabel,
+  });
+
+  final String id;
+  final String title;
+  final String category;
+  final DateTime date;
+  final double amount;
+  final AppCurrency currency;
+  final TransactionType type;
+  final IconData icon;
+  final String? receiptLabel;
+
+  bool get hasReceipt => receiptLabel != null && receiptLabel!.isNotEmpty;
+
+  TransactionRecord copyWith({
+    String? id,
+    String? title,
+    String? category,
+    DateTime? date,
+    double? amount,
+    AppCurrency? currency,
+    TransactionType? type,
+    IconData? icon,
+    String? receiptLabel,
+    bool clearReceipt = false,
+  }) {
+    return TransactionRecord(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      date: date ?? this.date,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      type: type ?? this.type,
+      icon: icon ?? this.icon,
+      receiptLabel: clearReceipt ? null : (receiptLabel ?? this.receiptLabel),
+    );
+  }
+}
+
+abstract final class TransactionCategories {
+  static const Map<String, IconData> expense = {
+    'Groceries & Market': Icons.shopping_bag_outlined,
+    'Dining & Coffee': Icons.local_cafe_outlined,
+    'Utilities & Internet': Icons.bolt_outlined,
+    'Transport': Icons.directions_bus_outlined,
+    'Software & Cloud Tools': Icons.devices_outlined,
+    'Health & Wellness': Icons.medical_services_outlined,
+    'Housing & Rent': Icons.home_outlined,
+    'Personal Care': Icons.spa_outlined,
+  };
+
+  static const Map<String, IconData> income = {
+    'Salary': Icons.account_balance_wallet_outlined,
+    'Client Work': Icons.work_outline,
+    'Reimbursement': Icons.replay_outlined,
+    'Dividends & Interest': Icons.savings_outlined,
+    'Other Income': Icons.attach_money_outlined,
+  };
+
+  static List<String> forType(TransactionType type) =>
+      type == TransactionType.income
+          ? income.keys.toList()
+          : expense.keys.toList();
+
+  static IconData iconFor(String category, TransactionType type) {
+    if (type == TransactionType.income) {
+      return income[category] ?? Icons.account_balance_wallet_outlined;
+    }
+    return expense[category] ?? Icons.receipt_outlined;
+  }
+}
+
+abstract final class TransactionsMockData {
+  static final List<TransactionRecord> initial = [
+    TransactionRecord(
+      id: 'tx-1',
+      title: 'Weekly Groceries — Landers',
+      category: 'Groceries & Market',
+      date: DateTime(2026, 12, 6),
+      amount: 3420.00,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.shopping_bag_outlined,
+      receiptLabel: 'landers_receipt_dec06.jpg',
+    ),
+    TransactionRecord(
+      id: 'tx-2',
+      title: 'Morning Pour-Over & Toast',
+      category: 'Dining & Coffee',
+      date: DateTime(2026, 12, 6),
+      amount: 340.00,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.local_cafe_outlined,
+    ),
+    TransactionRecord(
+      id: 'tx-3',
+      title: 'Freelance UI Consultation',
+      category: 'Client Work',
+      date: DateTime(2026, 12, 5),
+      amount: 450.00,
+      currency: AppCurrency.usd,
+      type: TransactionType.income,
+      icon: Icons.work_outline,
+    ),
+    TransactionRecord(
+      id: 'tx-4',
+      title: 'Meralco Electric Bill',
+      category: 'Utilities & Internet',
+      date: DateTime(2026, 12, 4),
+      amount: 4280.50,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.bolt_outlined,
+      receiptLabel: 'meralco_dec2026.pdf',
+    ),
+    TransactionRecord(
+      id: 'tx-5',
+      title: 'Figma Professional Plan',
+      category: 'Software & Cloud Tools',
+      date: DateTime(2026, 12, 3),
+      amount: 15.00,
+      currency: AppCurrency.usd,
+      type: TransactionType.expense,
+      icon: Icons.devices_outlined,
+    ),
+    TransactionRecord(
+      id: 'tx-6',
+      title: 'December Salary (1st Half)',
+      category: 'Salary',
+      date: DateTime(2026, 12, 1),
+      amount: 31250.00,
+      currency: AppCurrency.php,
+      type: TransactionType.income,
+      icon: Icons.account_balance_wallet_outlined,
+    ),
+    TransactionRecord(
+      id: 'tx-7',
+      title: 'Fiber Internet Subscription',
+      category: 'Utilities & Internet',
+      date: DateTime(2026, 11, 28),
+      amount: 1899.00,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.bolt_outlined,
+    ),
+    TransactionRecord(
+      id: 'tx-8',
+      title: 'Cloud Storage & Backup',
+      category: 'Software & Cloud Tools',
+      date: DateTime(2026, 11, 24),
+      amount: 9.99,
+      currency: AppCurrency.usd,
+      type: TransactionType.expense,
+      icon: Icons.devices_outlined,
+    ),
+  ];
+
+  static final List<TransactionRecord> longHistory = [
+    ...initial,
+    TransactionRecord(
+      id: 'tx-9',
+      title: 'Grab Ride to Ortigas Office',
+      category: 'Transport',
+      date: DateTime(2026, 11, 21),
+      amount: 295.00,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.directions_bus_outlined,
+    ),
+    TransactionRecord(
+      id: 'tx-10',
+      title: 'Pharmacy & Daily Vitamins',
+      category: 'Health & Wellness',
+      date: DateTime(2026, 11, 18),
+      amount: 1340.00,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.medical_services_outlined,
+      receiptLabel: 'pharmacy_nov18.jpg',
+    ),
+    TransactionRecord(
+      id: 'tx-11',
+      title: 'Design System Audit Retainer',
+      category: 'Client Work',
+      date: DateTime(2026, 11, 15),
+      amount: 400.00,
+      currency: AppCurrency.usd,
+      type: TransactionType.income,
+      icon: Icons.work_outline,
+    ),
+    TransactionRecord(
+      id: 'tx-12',
+      title: 'Apartment Monthly Rent',
+      category: 'Housing & Rent',
+      date: DateTime(2026, 11, 5),
+      amount: 16500.00,
+      currency: AppCurrency.php,
+      type: TransactionType.expense,
+      icon: Icons.home_outlined,
+    ),
+  ];
+}
