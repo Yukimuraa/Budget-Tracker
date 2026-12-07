@@ -26,9 +26,11 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.preferences,
+    this.onLogout,
   });
 
   final AppPreferencesController preferences;
+  final VoidCallback? onLogout;
 
   static const List<AppDestination> destinations = [
     AppDestination(
@@ -114,7 +116,10 @@ class _AppShellState extends State<AppShell> {
         onToggleHideAmounts: prefs.toggleHideAmounts,
         initialCurrency: prefs.defaultCurrency,
       ),
-      SettingsScreen(preferences: prefs),
+      SettingsScreen(
+        preferences: prefs,
+        onLogout: widget.onLogout,
+      ),
     ];
 
     if (useRail) {

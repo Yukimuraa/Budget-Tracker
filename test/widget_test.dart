@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:budget_tracker/app/app.dart';
+import 'package:budget_tracker/features/auth/models/auth_controller.dart';
 import 'package:budget_tracker/features/budget/presentation/budget_screen.dart';
 import 'package:budget_tracker/features/reports/presentation/reports_screen.dart';
 import 'package:budget_tracker/features/settings/presentation/settings_screen.dart';
@@ -15,7 +16,9 @@ void main() {
 
   testWidgets('Dashboard renders separate PHP and USD totals and 6 nav tabs',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Good afternoon, Alex'), findsOneWidget);
@@ -53,7 +56,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialThemeMode: ThemeMode.dark),
+      const BudgetTrackerApp(
+        initialThemeMode: ThemeMode.dark,
+        initialAuthState: AuthFlowState.authenticated,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -81,7 +87,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Transactions').last);
@@ -132,7 +140,12 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp(initialThemeMode: ThemeMode.dark));
+    await tester.pumpWidget(
+      const BudgetTrackerApp(
+        initialThemeMode: ThemeMode.dark,
+        initialAuthState: AuthFlowState.authenticated,
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Budget').last);
@@ -182,7 +195,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Utang List').last);
@@ -222,7 +237,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Reports').last);
@@ -267,7 +284,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Settings').last);
@@ -312,5 +331,136 @@ void main() {
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
     expect(find.text('₱ ••••••'), findsWidgets);
+  });
+
+  testWidgets('Welcome, Login validation, and Forgot Password flow work on 360x780',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budget Tracker'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+
+    // Navigate to Login and test validation
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    final loginBtn = find.widgetWithText(FilledButton, 'Login');
+    await tester.ensureVisible(loginBtn);
+    await tester.tap(loginBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Email address is required'), findsOneWidget);
+    expect(find.text('Password is required'), findsOneWidget);
+
+    // Navigate to Forgot Password
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'alex@example.com');
+    await tester.tap(find.text('Send Recovery Link'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mock recovery ready'), findsOneWidget);
+  });
+
+  testWidgets('Registration, Email Verification, Onboarding, Dashboard, and Logout flow',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const BudgetTrackerApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    // Test password mismatch & terms validation
+    await tester.enterText(find.byType(TextFormField).at(0), 'Alex Rivera');
+    await tester.enterText(find.byType(TextFormField).at(1), 'alex@example.com');
+    await tester.enterText(find.byType(TextFormField).at(2), 'password123');
+    await tester.enterText(find.byType(TextFormField).at(3), 'different123');
+    final registerBtn = find.widgetWithText(FilledButton, 'Create Account');
+    await tester.ensureVisible(registerBtn);
+    await tester.tap(registerBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+    expect(
+      find.text('Please accept the Terms and Conditions to continue.'),
+      findsOneWidget,
+    );
+
+    // Fix confirmation & accept terms
+    await tester.enterText(find.byType(TextFormField).at(3), 'password123');
+    await tester.ensureVisible(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(registerBtn);
+    await tester.tap(registerBtn);
+    await tester.pumpAndSettle();
+
+    // Email Verification screen
+    expect(find.text('Check your inbox'), findsOneWidget);
+    expect(find.text('alex@example.com'), findsOneWidget);
+    await tester.tap(find.text('Continue (Simulate Verified)'));
+    await tester.pumpAndSettle();
+
+    // Onboarding Step 1 (Profile) -> Step 2 (Currency)
+    expect(find.text('Step 1 of 5'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 2: Currency -> select USD
+    expect(find.text('Step 2 of 5'), findsOneWidget);
+    await tester.tap(find.text(r'$  USD'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 3: Appearance -> select Dark
+    expect(find.text('Step 3 of 5'), findsOneWidget);
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 4: Financial preferences
+    expect(find.text('Step 4 of 5'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 5: Completion -> Finish Setup -> Dashboard
+    expect(find.text('Step 5 of 5'), findsOneWidget);
+    await tester.tap(find.text('Finish Setup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total Balance'), findsOneWidget);
+
+    // Settings -> Sign Out -> back to Welcome screen
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+    final settingsScroll = find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Sign Out'),
+      300,
+      scrollable: settingsScroll,
+    );
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Out').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
   });
 }

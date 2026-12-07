@@ -12,9 +12,11 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.preferences,
+    this.onLogout,
   });
 
   final AppPreferencesController preferences;
+  final VoidCallback? onLogout;
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -385,10 +387,14 @@ class SettingsScreen extends StatelessWidget {
                             confirmLabel: 'Sign Out',
                           );
                           if (confirmed && context.mounted) {
-                            AppNotifications.showSuccess(
-                              context,
-                              'Sign out confirmed (Phase 0 preview)',
-                            );
+                            if (onLogout != null) {
+                              onLogout!();
+                            } else {
+                              AppNotifications.showSuccess(
+                                context,
+                                'Sign out confirmed (Phase 0 preview)',
+                              );
+                            }
                           }
                         },
                       ),
