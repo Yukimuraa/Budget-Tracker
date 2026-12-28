@@ -140,6 +140,7 @@ class AppBottomSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
       builder: (_) => AppBottomSheet(title: title, child: child),
     );
   }

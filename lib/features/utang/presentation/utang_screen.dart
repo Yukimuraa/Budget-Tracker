@@ -22,12 +22,14 @@ class UtangScreen extends StatefulWidget {
     required this.onToggleTheme,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
+    this.showStatePreview = false,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
+  final bool showStatePreview;
 
   @override
   State<UtangScreen> createState() => _UtangScreenState();
@@ -710,45 +712,46 @@ class _UtangScreenState extends State<UtangScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // State strip
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: UtangViewState.values.map((s) {
-                        final label = switch (s) {
-                          UtangViewState.standard => 'Default',
-                          UtangViewState.empty => 'Empty',
-                          UtangViewState.loading => 'Loading',
-                          UtangViewState.error => 'Error',
-                        };
-                        final selected = s == _viewState;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.xs),
-                          child: ChoiceChip(
-                            label: Text(label),
-                            selected: selected,
-                            onSelected: (_) => setState(() => _viewState = s),
-                            showCheckmark: false,
-                            backgroundColor: colors.surface,
-                            selectedColor: colors.accentSoft,
-                            side: BorderSide(
-                              color: selected
-                                  ? colors.primaryAccent
-                                  : colors.border,
+                  if (widget.showStatePreview) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: UtangViewState.values.map((s) {
+                          final label = switch (s) {
+                            UtangViewState.standard => 'Default',
+                            UtangViewState.empty => 'Empty',
+                            UtangViewState.loading => 'Loading',
+                            UtangViewState.error => 'Error',
+                          };
+                          final selected = s == _viewState;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.xs),
+                            child: ChoiceChip(
+                              label: Text(label),
+                              selected: selected,
+                              onSelected: (_) => setState(() => _viewState = s),
+                              showCheckmark: false,
+                              backgroundColor: colors.surface,
+                              selectedColor: colors.accentSoft,
+                              side: BorderSide(
+                                color: selected
+                                    ? colors.primaryAccent
+                                    : colors.border,
+                              ),
+                              labelStyle: textTheme.labelSmall?.copyWith(
+                                color: selected
+                                    ? colors.primaryAccent
+                                    : colors.secondaryText,
+                                fontWeight:
+                                    selected ? FontWeight.w600 : FontWeight.w500,
+                              ),
                             ),
-                            labelStyle: textTheme.labelSmall?.copyWith(
-                              color: selected
-                                  ? colors.primaryAccent
-                                  : colors.secondaryText,
-                              fontWeight:
-                                  selected ? FontWeight.w600 : FontWeight.w500,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
 
                   if (_viewState == UtangViewState.loading)
                     const AppLoadingState(cardCount: 3)

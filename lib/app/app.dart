@@ -13,49 +13,60 @@ class BudgetTrackerApp extends StatefulWidget {
     super.key,
     this.initialThemeMode = ThemeMode.light,
     this.initialAuthState = AuthFlowState.unauthenticated,
+    this.showStatePreview = false,
   });
 
-  final ThemeMode initialThemeMode;
-  final AuthFlowState initialAuthState;
+  final ThemeMode? initialThemeMode;
+  final AuthFlowState? initialAuthState;
+  final bool showStatePreview;
 
   @override
   State<BudgetTrackerApp> createState() => _BudgetTrackerAppState();
 }
 
 class _BudgetTrackerAppState extends State<BudgetTrackerApp> {
-  late final AppPreferencesController _preferences = AppPreferencesController(
-    initialThemeMode: widget.initialThemeMode,
-  );
-  late final AuthController _auth = AuthController(
-    initialState: widget.initialAuthState,
-  );
+  AppPreferencesController? _preferencesInstance;
+  AuthController? _authInstance;
+
+  AppPreferencesController get _preferences => _preferencesInstance ??=
+      AppPreferencesController(
+        initialThemeMode: widget.initialThemeMode ?? ThemeMode.light,
+      );
+
+  AuthController get _auth => _authInstance ??= AuthController(
+        initialState: widget.initialAuthState ?? AuthFlowState.unauthenticated,
+      );
 
   @override
   void dispose() {
-    _preferences.dispose();
-    _auth.dispose();
+    _preferencesInstance?.dispose();
+    _authInstance?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final preferences = _preferences;
+    final auth = _auth;
+
     return AnimatedBuilder(
-      animation: Listenable.merge([_preferences, _auth]),
+      animation: Listenable.merge([preferences, auth]),
       builder: (context, _) {
-        final home = switch (_auth.state) {
+        final home = switch (auth.state) {
           AuthFlowState.unauthenticated => WelcomeScreen(
-              auth: _auth,
-              preferences: _preferences,
+              auth: auth,
+              preferences: preferences,
             ),
           AuthFlowState.emailVerification =>
-            EmailVerificationScreen(auth: _auth),
+            EmailVerificationScreen(auth: auth),
           AuthFlowState.onboarding => OnboardingScreen(
-              auth: _auth,
-              preferences: _preferences,
+              auth: auth,
+              preferences: preferences,
             ),
           AuthFlowState.authenticated => AppShell(
-              preferences: _preferences,
-              onLogout: _auth.logout,
+              preferences: preferences,
+              onLogout: auth.logout,
+              showStatePreview: widget.showStatePreview,
             ),
         };
 
@@ -64,7 +75,7 @@ class _BudgetTrackerAppState extends State<BudgetTrackerApp> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
-          themeMode: _preferences.themeMode,
+          themeMode: preferences.themeMode,
           home: home,
         );
       },

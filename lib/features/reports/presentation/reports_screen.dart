@@ -20,6 +20,7 @@ class ReportsScreen extends StatefulWidget {
     required this.hideAmounts,
     required this.onToggleHideAmounts,
     this.initialCurrency = AppCurrency.php,
+    this.showStatePreview = false,
   });
 
   final bool isDarkMode;
@@ -27,6 +28,7 @@ class ReportsScreen extends StatefulWidget {
   final bool hideAmounts;
   final VoidCallback onToggleHideAmounts;
   final AppCurrency initialCurrency;
+  final bool showStatePreview;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -68,7 +70,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             Text('Reports', style: textTheme.headlineMedium),
                             const SizedBox(height: 2),
                             Text(
-                              '${_currency.code} analytics • Sample Data',
+                              '${_currency.code} financial analytics',
                               style: textTheme.bodySmall,
                             ),
                           ],
@@ -95,45 +97,46 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // State preview strip
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: ReportsViewState.values.map((s) {
-                        final label = switch (s) {
-                          ReportsViewState.standard => 'Default',
-                          ReportsViewState.empty => 'Empty',
-                          ReportsViewState.loading => 'Loading',
-                          ReportsViewState.error => 'Error',
-                        };
-                        final selected = s == _viewState;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.xs),
-                          child: ChoiceChip(
-                            label: Text(label),
-                            selected: selected,
-                            onSelected: (_) => setState(() => _viewState = s),
-                            showCheckmark: false,
-                            backgroundColor: colors.surface,
-                            selectedColor: colors.accentSoft,
-                            side: BorderSide(
-                              color: selected
-                                  ? colors.primaryAccent
-                                  : colors.border,
+                  if (widget.showStatePreview) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: ReportsViewState.values.map((s) {
+                          final label = switch (s) {
+                            ReportsViewState.standard => 'Default',
+                            ReportsViewState.empty => 'Empty',
+                            ReportsViewState.loading => 'Loading',
+                            ReportsViewState.error => 'Error',
+                          };
+                          final selected = s == _viewState;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.xs),
+                            child: ChoiceChip(
+                              label: Text(label),
+                              selected: selected,
+                              onSelected: (_) => setState(() => _viewState = s),
+                              showCheckmark: false,
+                              backgroundColor: colors.surface,
+                              selectedColor: colors.accentSoft,
+                              side: BorderSide(
+                                color: selected
+                                    ? colors.primaryAccent
+                                    : colors.border,
+                              ),
+                              labelStyle: textTheme.labelSmall?.copyWith(
+                                color: selected
+                                    ? colors.primaryAccent
+                                    : colors.secondaryText,
+                                fontWeight:
+                                    selected ? FontWeight.w600 : FontWeight.w500,
+                              ),
                             ),
-                            labelStyle: textTheme.labelSmall?.copyWith(
-                              color: selected
-                                  ? colors.primaryAccent
-                                  : colors.secondaryText,
-                              fontWeight:
-                                  selected ? FontWeight.w600 : FontWeight.w500,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
 
                   // Currency Selector (PHP / USD kept strictly separate)
                   AppCurrencySelector(

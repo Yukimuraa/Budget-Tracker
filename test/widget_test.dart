@@ -17,7 +17,10 @@ void main() {
   testWidgets('Dashboard renders separate PHP and USD totals and 6 nav tabs',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+      const BudgetTrackerApp(
+        initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -59,6 +62,7 @@ void main() {
       const BudgetTrackerApp(
         initialThemeMode: ThemeMode.dark,
         initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
       ),
     );
     await tester.pumpAndSettle();
@@ -88,7 +92,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+      const BudgetTrackerApp(
+        initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -144,6 +151,7 @@ void main() {
       const BudgetTrackerApp(
         initialThemeMode: ThemeMode.dark,
         initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
       ),
     );
     await tester.pumpAndSettle();
@@ -196,7 +204,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+      const BudgetTrackerApp(
+        initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -238,7 +249,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+      const BudgetTrackerApp(
+        initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -285,7 +299,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialAuthState: AuthFlowState.authenticated),
+      const BudgetTrackerApp(
+        initialAuthState: AuthFlowState.authenticated,
+        showStatePreview: true,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -356,13 +373,52 @@ void main() {
     expect(find.text('Email address is required'), findsOneWidget);
     expect(find.text('Password is required'), findsOneWidget);
 
-    // Navigate to Forgot Password
+    // Navigate to Forgot Password -> Reset Password
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'alex@example.com');
     await tester.tap(find.text('Send Recovery Link'));
     await tester.pumpAndSettle();
     expect(find.text('Mock recovery ready'), findsOneWidget);
+
+    await tester.tap(find.text('Continue to Reset Password'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'newpass123');
+    await tester.enterText(find.byType(TextFormField).at(1), 'mismatch123');
+    await tester.tap(find.text('Update Password'));
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'newpass123');
+    await tester.tap(find.text('Update Password'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('Returning mock user logs in from Welcome to Dashboard in dark theme',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      const BudgetTrackerApp(initialThemeMode: ThemeMode.dark),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'alex@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    final loginBtn = find.widgetWithText(FilledButton, 'Login');
+    await tester.ensureVisible(loginBtn);
+    await tester.tap(loginBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('PHP'), findsOneWidget);
+    expect(find.text('USD'), findsOneWidget);
   });
 
   testWidgets('Registration, Email Verification, Onboarding, Dashboard, and Logout flow',

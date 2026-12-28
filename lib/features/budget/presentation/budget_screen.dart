@@ -21,12 +21,14 @@ class BudgetScreen extends StatefulWidget {
     required this.onToggleTheme,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
+    this.showStatePreview = false,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
+  final bool showStatePreview;
 
   @override
   State<BudgetScreen> createState() => _BudgetScreenState();
@@ -297,45 +299,46 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // State preview strip
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: BudgetViewState.values.map((s) {
-                        final label = switch (s) {
-                          BudgetViewState.standard => 'Default',
-                          BudgetViewState.empty => 'Empty',
-                          BudgetViewState.loading => 'Loading',
-                          BudgetViewState.error => 'Error',
-                        };
-                        final selected = s == _viewState;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.xs),
-                          child: ChoiceChip(
-                            label: Text(label),
-                            selected: selected,
-                            onSelected: (_) => setState(() => _viewState = s),
-                            showCheckmark: false,
-                            backgroundColor: colors.surface,
-                            selectedColor: colors.accentSoft,
-                            side: BorderSide(
-                              color: selected
-                                  ? colors.primaryAccent
-                                  : colors.border,
+                  if (widget.showStatePreview) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: BudgetViewState.values.map((s) {
+                          final label = switch (s) {
+                            BudgetViewState.standard => 'Default',
+                            BudgetViewState.empty => 'Empty',
+                            BudgetViewState.loading => 'Loading',
+                            BudgetViewState.error => 'Error',
+                          };
+                          final selected = s == _viewState;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.xs),
+                            child: ChoiceChip(
+                              label: Text(label),
+                              selected: selected,
+                              onSelected: (_) => setState(() => _viewState = s),
+                              showCheckmark: false,
+                              backgroundColor: colors.surface,
+                              selectedColor: colors.accentSoft,
+                              side: BorderSide(
+                                color: selected
+                                    ? colors.primaryAccent
+                                    : colors.border,
+                              ),
+                              labelStyle: textTheme.labelSmall?.copyWith(
+                                color: selected
+                                    ? colors.primaryAccent
+                                    : colors.secondaryText,
+                                fontWeight:
+                                    selected ? FontWeight.w600 : FontWeight.w500,
+                              ),
                             ),
-                            labelStyle: textTheme.labelSmall?.copyWith(
-                              color: selected
-                                  ? colors.primaryAccent
-                                  : colors.secondaryText,
-                              fontWeight:
-                                  selected ? FontWeight.w600 : FontWeight.w500,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
 
                   if (_viewState == BudgetViewState.loading)
                     const AppLoadingState(cardCount: 3)

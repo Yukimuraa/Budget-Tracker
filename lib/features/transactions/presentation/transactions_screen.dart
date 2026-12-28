@@ -26,12 +26,14 @@ class TransactionsScreen extends StatefulWidget {
     required this.onToggleTheme,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
+    this.showStatePreview = false,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
+  final bool showStatePreview;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -442,12 +444,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // Phase 0 State Preview Strip
-                  _TxStateStrip(
-                    selected: _viewState,
-                    onChanged: (s) => setState(() => _viewState = s),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                  if (widget.showStatePreview) ...[
+                    _TxStateStrip(
+                      selected: _viewState,
+                      onChanged: (s) => setState(() => _viewState = s),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
 
                   if (_viewState == TransactionsViewState.loading)
                     const AppLoadingState(cardCount: 3)

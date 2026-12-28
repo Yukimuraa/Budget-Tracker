@@ -528,9 +528,11 @@ class _SettingsRowTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
           children: [
             Icon(icon, size: AppSizes.iconMd, color: colors.secondaryText),
             const SizedBox(width: AppSpacing.sm),
@@ -551,6 +553,7 @@ class _SettingsRowTile extends StatelessWidget {
                 color: colors.secondaryText,
               ),
           ],
+        ),
         ),
       ),
     );

@@ -28,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _rememberMe = true;
+  bool _isSubmitting = false;
   String? _formError;
 
   @override
@@ -37,12 +38,16 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() => _formError = null);
     if (!(_formKey.currentState?.validate() ?? false)) {
       setState(() => _formError = 'Please check the highlighted fields.');
       return;
     }
+
+    setState(() => _isSubmitting = true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
 
     widget.auth.login(
       email: _emailCtrl.text,
@@ -180,6 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     AppPrimaryButton(
                       label: 'Login',
                       icon: Icons.login_outlined,
+                      isLoading: _isSubmitting,
                       onPressed: _submit,
                     ),
                     const SizedBox(height: AppSpacing.md),

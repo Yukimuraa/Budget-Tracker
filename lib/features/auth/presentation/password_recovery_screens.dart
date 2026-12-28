@@ -17,6 +17,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   bool _sent = false;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -24,9 +25,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _sent = true);
+    setState(() => _isSubmitting = true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+      _sent = true;
+    });
     AppNotifications.showSuccess(
       context,
       'Mock recovery instructions prepared (no email sent)',
@@ -78,6 +85,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     AppPrimaryButton(
                       label: 'Send Recovery Link',
                       icon: Icons.send_outlined,
+                      isLoading: _isSubmitting,
                       onPressed: _submit,
                     ),
                     if (_sent) ...[
@@ -155,6 +163,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _newPassCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -163,19 +172,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
     AppNotifications.showSuccess(
       context,
       'Mock password updated. You can now log in.',
     );
-    Navigator.of(context).popUntil(
-      (route) => route.isFirst || route.settings.name == null,
-    );
-    // Return to Login if pushed from ForgotPassword
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
+    if (navigator.canPop()) navigator.pop();
   }
 
   @override
@@ -237,6 +246,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     AppPrimaryButton(
                       label: 'Update Password',
                       icon: Icons.check_outlined,
+                      isLoading: _isSubmitting,
                       onPressed: _submit,
                     ),
                   ],

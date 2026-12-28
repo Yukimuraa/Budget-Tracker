@@ -25,6 +25,7 @@ class DashboardScreen extends StatefulWidget {
     required this.onNavigateTab,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
+    this.showStatePreview = false,
   });
 
   final bool isDarkMode;
@@ -32,6 +33,7 @@ class DashboardScreen extends StatefulWidget {
   final ValueChanged<int> onNavigateTab;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
+  final bool showStatePreview;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -180,7 +182,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             const SizedBox(height: AppSpacing.xxs),
                             Text(
-                              '${DateFormatter.fullDate(today)} • Sample Data',
+                              DateFormatter.fullDate(today),
                               style: textTheme.bodySmall,
                             ),
                           ],
@@ -209,12 +211,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
 
-                  // Phase 0 Design State Switcher (for reviewing all states)
-                  _StatePreviewStrip(
-                    selected: _viewState,
-                    onChanged: (s) => setState(() => _viewState = s),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
+                  if (widget.showStatePreview) ...[
+                    _StatePreviewStrip(
+                      selected: _viewState,
+                      onChanged: (s) => setState(() => _viewState = s),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ] else
+                    const SizedBox(height: AppSpacing.md),
 
                   if (_viewState == DashboardViewState.loading)
                     const AppLoadingState(cardCount: 3)

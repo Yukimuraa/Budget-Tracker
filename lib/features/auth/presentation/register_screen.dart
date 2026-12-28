@@ -29,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _acceptedTerms = false;
+  bool _isSubmitting = false;
   String? _termsError;
 
   @override
@@ -40,7 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final formValid = _formKey.currentState?.validate() ?? false;
     setState(() {
       _termsError = _acceptedTerms
@@ -48,6 +49,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           : 'Please accept the Terms and Conditions to continue.';
     });
     if (!formValid || !_acceptedTerms) return;
+
+    setState(() => _isSubmitting = true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
 
     widget.auth.register(
       fullName: _nameCtrl.text,
@@ -177,6 +182,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     AppPrimaryButton(
                       label: 'Create Account',
                       icon: Icons.person_add_outlined,
+                      isLoading: _isSubmitting,
                       onPressed: _submit,
                     ),
                     const SizedBox(height: AppSpacing.md),

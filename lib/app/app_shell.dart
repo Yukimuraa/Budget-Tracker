@@ -27,10 +27,12 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.preferences,
     this.onLogout,
+    this.showStatePreview = false,
   });
 
   final AppPreferencesController preferences;
   final VoidCallback? onLogout;
+  final bool showStatePreview;
 
   static const List<AppDestination> destinations = [
     AppDestination(
@@ -90,24 +92,28 @@ class _AppShellState extends State<AppShell> {
         onNavigateTab: _setIndex,
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
+        showStatePreview: widget.showStatePreview,
       ),
       TransactionsScreen(
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
+        showStatePreview: widget.showStatePreview,
       ),
       BudgetScreen(
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
+        showStatePreview: widget.showStatePreview,
       ),
       UtangScreen(
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
+        showStatePreview: widget.showStatePreview,
       ),
       ReportsScreen(
         isDarkMode: isDarkMode,
@@ -115,6 +121,7 @@ class _AppShellState extends State<AppShell> {
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         initialCurrency: prefs.defaultCurrency,
+        showStatePreview: widget.showStatePreview,
       ),
       SettingsScreen(
         preferences: prefs,
@@ -123,13 +130,26 @@ class _AppShellState extends State<AppShell> {
     ];
 
     if (useRail) {
+      final colors = context.appColors;
+      final textTheme = Theme.of(context).textTheme;
       return Scaffold(
         body: Row(
           children: [
             NavigationRail(
               selectedIndex: _currentIndex,
               onDestinationSelected: _setIndex,
+              backgroundColor: colors.surface,
+              indicatorColor: colors.accentSoft,
               labelType: NavigationRailLabelType.all,
+              selectedIconTheme: IconThemeData(color: colors.primaryAccent),
+              unselectedIconTheme: IconThemeData(color: colors.secondaryText),
+              selectedLabelTextStyle: textTheme.labelSmall?.copyWith(
+                color: colors.primaryAccent,
+                fontWeight: FontWeight.w600,
+              ),
+              unselectedLabelTextStyle: textTheme.labelSmall?.copyWith(
+                color: colors.secondaryText,
+              ),
               destinations: AppShell.destinations
                   .map(
                     (d) => NavigationRailDestination(
@@ -140,9 +160,15 @@ class _AppShellState extends State<AppShell> {
                   )
                   .toList(),
             ),
-            const VerticalDivider(width: 1),
+            VerticalDivider(width: 1, color: colors.border),
             Expanded(
-              child: IndexedStack(index: _currentIndex, children: pages),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 880),
+                  child: IndexedStack(index: _currentIndex, children: pages),
+                ),
+              ),
             ),
           ],
         ),

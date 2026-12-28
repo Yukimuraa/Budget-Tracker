@@ -45,12 +45,14 @@ class TransactionListItem extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadii.input),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.sm,
-          horizontal: AppSpacing.xxs,
-        ),
-        child: Row(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.sm,
+            horizontal: AppSpacing.xxs,
+          ),
+          child: Row(
           children: [
             CategoryIconBadge(
               icon: icon,
@@ -117,6 +119,7 @@ class TransactionListItem extends StatelessWidget {
               ],
             ),
           ],
+        ),
         ),
       ),
     );
