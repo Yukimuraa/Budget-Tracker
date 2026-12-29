@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
-import '../core/theme/app_spacing.dart';
+import '../core/widgets/transaction_list_item.dart';
 import '../features/auth/models/auth_controller.dart';
 import '../features/budget/presentation/budget_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
@@ -10,6 +10,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/transactions/presentation/transactions_screen.dart';
 import '../features/utang/presentation/utang_screen.dart';
 import 'app_preferences.dart';
+import 'widgets/floating_bottom_nav.dart';
 
 class AppDestination {
   const AppDestination({
@@ -54,7 +55,7 @@ class AppShell extends StatefulWidget {
       activeIcon: Icons.pie_chart,
     ),
     AppDestination(
-      label: 'Utang List',
+      label: 'Debt',
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long,
     ),
@@ -75,16 +76,46 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final GlobalKey<TransactionsScreenState> _transactionsKey =
+      GlobalKey<TransactionsScreenState>();
   int _currentIndex = 0;
+  bool _isAddMenuOpen = false;
 
   void _setIndex(int index) {
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+      _isAddMenuOpen = false;
+    });
+  }
+
+  void _toggleAddMenu() {
+    setState(() => _isAddMenuOpen = !_isAddMenuOpen);
+  }
+
+  void _closeAddMenu() {
+    if (_isAddMenuOpen) {
+      setState(() => _isAddMenuOpen = false);
+    }
+  }
+
+  void _openQuickTransaction(
+    TransactionType type, {
+    bool highlightReceipt = false,
+    String? noticeMessage,
+  }) {
+    _closeAddMenu();
+    _transactionsKey.currentState?.openTransactionForm(
+      initialType: type,
+      highlightReceipt: highlightReceipt,
+      noticeMessage: noticeMessage,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final useRail = width >= 720;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final prefs = widget.preferences;
 
@@ -93,14 +124,17 @@ class _AppShellState extends State<AppShell> {
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
         onNavigateTab: _setIndex,
+        onOpenSettings: () => _setIndex(5),
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,
         safeToSpendCardColor: prefs.appearance.resolvedSafeToSpendColor,
       ),
       TransactionsScreen(
+        key: _transactionsKey,
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
+        onOpenSettings: () => _setIndex(5),
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,
@@ -108,6 +142,7 @@ class _AppShellState extends State<AppShell> {
       BudgetScreen(
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
+        onOpenSettings: () => _setIndex(5),
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,
@@ -115,6 +150,7 @@ class _AppShellState extends State<AppShell> {
       UtangScreen(
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
+        onOpenSettings: () => _setIndex(5),
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,
@@ -122,6 +158,7 @@ class _AppShellState extends State<AppShell> {
       ReportsScreen(
         isDarkMode: isDarkMode,
         onToggleTheme: prefs.toggleLightDark,
+        onOpenSettings: () => _setIndex(5),
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         initialCurrency: prefs.defaultCurrency,
@@ -180,85 +217,97 @@ class _AppShellState extends State<AppShell> {
       );
     }
 
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: pages),
-      bottomNavigationBar: _ResponsiveBottomBar(
-        currentIndex: _currentIndex,
-        onSelected: _setIndex,
+    const leftItems = [
+      FloatingNavItem(
+        index: 0,
+        label: 'Home',
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home,
       ),
-    );
-  }
-}
+      FloatingNavItem(
+        index: 1,
+        label: 'Transactions',
+        icon: Icons.swap_horiz_outlined,
+        activeIcon: Icons.swap_horiz,
+      ),
+    ];
+    const rightItems = [
+      FloatingNavItem(
+        index: 2,
+        label: 'Budget',
+        icon: Icons.pie_chart_outline,
+        activeIcon: Icons.pie_chart,
+      ),
+      FloatingNavItem(
+        index: 3,
+        label: 'Debt',
+        icon: Icons.receipt_long_outlined,
+        activeIcon: Icons.receipt_long,
+      ),
+    ];
 
-class _ResponsiveBottomBar extends StatelessWidget {
-  const _ResponsiveBottomBar({
-    required this.currentIndex,
-    required this.onSelected,
-  });
-
-  final int currentIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          top: BorderSide(color: colors.border, width: AppSizes.borderWidth),
+    final addMenuActions = [
+      FloatingAddMenuAction(
+        label: 'Income',
+        icon: Icons.arrow_downward_outlined,
+        onTap: () => _openQuickTransaction(TransactionType.income),
+      ),
+      FloatingAddMenuAction(
+        label: 'Expense',
+        icon: Icons.arrow_upward_outlined,
+        onTap: () => _openQuickTransaction(TransactionType.expense),
+      ),
+      FloatingAddMenuAction(
+        label: 'Reports',
+        icon: Icons.bar_chart_outlined,
+        onTap: () => _setIndex(4),
+      ),
+      FloatingAddMenuAction(
+        label: 'Scan Receipt',
+        subtitle: 'Camera/OCR coming soon',
+        icon: Icons.document_scanner_outlined,
+        onTap: () => _openQuickTransaction(
+          TransactionType.expense,
+          highlightReceipt: true,
+          noticeMessage:
+              'Camera/OCR receipt scanning is not yet implemented. You can attach a sample receipt placeholder below.',
         ),
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: List.generate(AppShell.destinations.length, (index) {
-              final dest = AppShell.destinations[index];
-              final isSelected = index == currentIndex;
-              final fg = isSelected ? colors.primaryAccent : colors.secondaryText;
+    ];
 
-              return Expanded(
-                child: InkWell(
-                  onTap: () => onSelected(index),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          isSelected ? dest.activeIcon : dest.icon,
-                          size: 22,
-                          color: fg,
-                        ),
-                        const SizedBox(height: 3),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            dest.label,
-                            maxLines: 1,
-                            style: textTheme.labelSmall?.copyWith(
-                              fontSize: 11,
-                              color: fg,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    return PopScope(
+      canPop: !_isAddMenuOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isAddMenuOpen) {
+          _closeAddMenu();
+        }
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            IndexedStack(index: _currentIndex, children: pages),
+            Positioned.fill(
+              child: FloatingAddMenuOverlay(
+                isOpen: _isAddMenuOpen,
+                actions: addMenuActions,
+                onDismiss: _closeAddMenu,
+              ),
+            ),
+            if (!keyboardVisible)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: FloatingBottomNavBar(
+                  currentIndex: _currentIndex,
+                  leftItems: leftItems,
+                  rightItems: rightItems,
+                  isMenuOpen: _isAddMenuOpen,
+                  onSelected: _setIndex,
+                  onToggleMenu: _toggleAddMenu,
                 ),
-              );
-            }),
-          ),
+              ),
+          ],
         ),
       ),
     );

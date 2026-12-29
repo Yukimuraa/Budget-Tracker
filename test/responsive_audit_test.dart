@@ -68,15 +68,37 @@ void main() {
       expect(find.text('Default'), findsNothing);
 
       // Cycle through all 6 main destinations at this viewport
-      for (final tab in [
-        'Transactions',
-        'Budget',
-        'Utang List',
-        'Reports',
-        'Settings',
-        'Home',
-      ]) {
-        await tester.tap(find.text(tab).last);
+      if (size.width >= 720) {
+        for (final tab in [
+          'Transactions',
+          'Budget',
+          'Debt',
+          'Reports',
+          'Settings',
+          'Home',
+        ]) {
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      } else {
+        for (final tab in ['Transactions', 'Budget', 'Debt']) {
+          await tester.tap(find.text(tab).last);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        // Reports via + popover
+        await tester.tap(find.byTooltip('Add actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Reports').last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        // Settings via top-bar gear icon
+        await tester.tap(find.byTooltip('Open settings').first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        // Back to Home
+        await tester.tap(find.text('Home').last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }

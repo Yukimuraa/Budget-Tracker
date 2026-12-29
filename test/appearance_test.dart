@@ -282,7 +282,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Settings').last);
+    await tester.tap(find.byTooltip('Open settings').first);
     await tester.pumpAndSettle();
 
     final settingsScroll = find

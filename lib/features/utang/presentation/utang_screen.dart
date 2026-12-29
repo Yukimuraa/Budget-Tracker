@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/widgets/floating_bottom_nav.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -7,6 +8,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialogs.dart';
+import '../../../core/widgets/app_header_actions.dart';
 import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -18,15 +20,17 @@ enum UtangViewState { standard, empty, loading, error }
 class UtangScreen extends StatefulWidget {
   const UtangScreen({
     super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
+    this.isDarkMode = false,
+    this.onToggleTheme,
+    this.onOpenSettings,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
     this.showStatePreview = false,
   });
 
   final bool isDarkMode;
-  final VoidCallback onToggleTheme;
+  final VoidCallback? onToggleTheme;
+  final VoidCallback? onOpenSettings;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
   final bool showStatePreview;
@@ -683,7 +687,7 @@ class _UtangScreenState extends State<UtangScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Utang List', style: textTheme.headlineMedium),
+                            Text('Debt', style: textTheme.headlineMedium),
                             const SizedBox(height: 2),
                             Text(
                               'Personal debt notebook (separate from expenses)',
@@ -692,21 +696,10 @@ class _UtangScreenState extends State<UtangScreen> {
                           ],
                         ),
                       ),
-                      _UtangIconBtn(
-                        icon: _hideAmounts
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        tooltip:
-                            _hideAmounts ? 'Reveal amounts' : 'Hide amounts',
-                        onPressed: _toggleHideAmounts,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      _UtangIconBtn(
-                        icon: widget.isDarkMode
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        tooltip: 'Toggle theme',
-                        onPressed: widget.onToggleTheme,
+                      AppHeaderActions(
+                        hideAmounts: _hideAmounts,
+                        onToggleHideAmounts: _toggleHideAmounts,
+                        onOpenSettings: widget.onOpenSettings,
                       ),
                     ],
                   ),
@@ -875,6 +868,8 @@ class _UtangScreenState extends State<UtangScreen> {
                         const SizedBox(height: AppSpacing.sm),
                       ],
                     const SizedBox(height: AppSpacing.xl),
+                    if (MediaQuery.sizeOf(context).width < 720)
+                      const SizedBox(height: kFloatingNavScrollClearance),
                   ],
                 ]),
               ),
@@ -969,39 +964,6 @@ class _DetailRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _UtangIconBtn extends StatelessWidget {
-  const _UtangIconBtn({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.button),
-        side: BorderSide(color: colors.border),
-      ),
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        constraints: const BoxConstraints(
-          minWidth: AppSizes.minTouchTarget,
-          minHeight: AppSizes.minTouchTarget,
-        ),
-        icon: Icon(icon, size: AppSizes.iconMd, color: colors.primaryText),
-      ),
     );
   }
 }

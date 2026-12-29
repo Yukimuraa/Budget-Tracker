@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_preferences.dart';
+import '../../../app/widgets/floating_bottom_nav.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/appearance_settings.dart';
@@ -515,6 +516,8 @@ class SettingsScreen extends StatelessWidget {
                         },
                       ),
                       const SizedBox(height: AppSpacing.xl),
+                      if (MediaQuery.sizeOf(context).width < 720)
+                        const SizedBox(height: kFloatingNavScrollClearance),
                     ]),
                   ),
                 ),

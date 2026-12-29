@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/widgets/floating_bottom_nav.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -7,6 +8,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialogs.dart';
+import '../../../core/widgets/app_header_actions.dart';
 import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -22,24 +24,26 @@ enum TransactionDateFilter { all, december2026, november2026 }
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({
     super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
+    this.isDarkMode = false,
+    this.onToggleTheme,
+    this.onOpenSettings,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
     this.showStatePreview = false,
   });
 
   final bool isDarkMode;
-  final VoidCallback onToggleTheme;
+  final VoidCallback? onToggleTheme;
+  final VoidCallback? onOpenSettings;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
   final bool showStatePreview;
 
   @override
-  State<TransactionsScreen> createState() => _TransactionsScreenState();
+  State<TransactionsScreen> createState() => TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
+class TransactionsScreenState extends State<TransactionsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final List<TransactionRecord> _records =
       List.of(TransactionsMockData.initial);
@@ -132,9 +136,26 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         .fold(0.0, (sum, e) => sum + e.amount);
   }
 
-  Future<void> _openTransactionForm({TransactionRecord? existing}) async {
+  Future<void> openTransactionForm({
+    TransactionType initialType = TransactionType.expense,
+    bool highlightReceipt = false,
+    String? noticeMessage,
+  }) =>
+      _openTransactionForm(
+        initialType: initialType,
+        highlightReceipt: highlightReceipt,
+        noticeMessage: noticeMessage,
+      );
+
+  Future<void> _openTransactionForm({
+    TransactionRecord? existing,
+    TransactionType? initialType,
+    bool highlightReceipt = false,
+    String? noticeMessage,
+  }) async {
     final formKey = GlobalKey<FormState>();
-    TransactionType type = existing?.type ?? TransactionType.expense;
+    TransactionType type =
+        existing?.type ?? initialType ?? TransactionType.expense;
     AppCurrency currency = existing?.currency ?? AppCurrency.php;
     String category = existing?.category ??
         TransactionCategories.forType(type).first;
@@ -164,6 +185,37 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (noticeMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: colors.accentSoft,
+                        borderRadius: BorderRadius.circular(AppRadii.input),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: AppSizes.iconSm,
+                            color: colors.primaryAccent,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              noticeMessage,
+                              style: Theme.of(sheetCtx)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: colors.primaryText),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                   Row(
                     children: [
                       Expanded(
@@ -266,9 +318,16 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: colors.secondarySurface,
+                        color: highlightReceipt
+                            ? colors.accentSoft
+                            : colors.secondarySurface,
                         borderRadius: BorderRadius.circular(AppRadii.input),
-                        border: Border.all(color: colors.border),
+                        border: Border.all(
+                          color: highlightReceipt
+                              ? colors.primaryAccent
+                              : colors.border,
+                          width: highlightReceipt ? 1.5 : 1.0,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -424,21 +483,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           ],
                         ),
                       ),
-                      _IconAction(
-                        icon: _hideAmounts
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        tooltip:
-                            _hideAmounts ? 'Reveal amounts' : 'Hide amounts',
-                        onPressed: _toggleHideAmounts,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      _IconAction(
-                        icon: widget.isDarkMode
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        tooltip: 'Toggle theme',
-                        onPressed: widget.onToggleTheme,
+                      AppHeaderActions(
+                        hideAmounts: _hideAmounts,
+                        onToggleHideAmounts: _toggleHideAmounts,
+                        onOpenSettings: widget.onOpenSettings,
                       ),
                     ],
                   ),
@@ -677,6 +725,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         ),
                       ],
                     const SizedBox(height: AppSpacing.xl),
+                    if (MediaQuery.sizeOf(context).width < 720)
+                      const SizedBox(height: kFloatingNavScrollClearance),
                   ],
                 ]),
               ),
@@ -756,39 +806,6 @@ class _CurrencySummaryLine extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _IconAction extends StatelessWidget {
-  const _IconAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.button),
-        side: BorderSide(color: colors.border),
-      ),
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        constraints: const BoxConstraints(
-          minWidth: AppSizes.minTouchTarget,
-          minHeight: AppSizes.minTouchTarget,
-        ),
-        icon: Icon(icon, size: AppSizes.iconMd, color: colors.primaryText),
-      ),
     );
   }
 }

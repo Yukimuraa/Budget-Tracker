@@ -20,8 +20,12 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  testWidgets('Dashboard renders separate PHP and USD totals and 6 nav tabs',
+  testWidgets('Dashboard renders separate PHP and USD totals and floating mobile nav',
       (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
     addTearDown(testDb.close);
 
@@ -41,14 +45,20 @@ void main() {
     expect(find.text('USD'), findsOneWidget);
     expect(find.text('PREVIEW'), findsOneWidget);
 
+    // Floating mobile navigation: Home, Transactions, +, Budget, Debt
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Transactions'), findsOneWidget);
     expect(find.text('Budget'), findsOneWidget);
-    expect(find.text('Utang List'), findsOneWidget);
-    expect(find.text('Reports'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Debt'), findsOneWidget);
+    expect(find.byTooltip('Add actions'), findsOneWidget);
+    // Reports & Settings moved out of bottom bar
+    expect(find.text('Utang List'), findsNothing);
+    // Theme toggle removed from top bar; Hide amounts & Settings gear present
+    expect(find.byTooltip('Switch to dark theme'), findsNothing);
+    expect(find.byTooltip('Switch to light theme'), findsNothing);
+    expect(find.byTooltip('Open settings'), findsWidgets);
 
-    await tester.tap(find.byTooltip('Hide amounts'));
+    await tester.tap(find.byTooltip('Hide amounts').first);
     await tester.pumpAndSettle();
     expect(find.text('₱ ••••••'), findsWidgets);
 
@@ -60,6 +70,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your financial notebook is ready'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Error'));
     await tester.tap(find.text('Error'));
     await tester.pumpAndSettle();
     expect(find.text('Unable to load your data'), findsOneWidget);
@@ -225,7 +236,7 @@ void main() {
     expect(find.text('No budgets for this month'), findsOneWidget);
   });
 
-  testWidgets('Utang List renders debts, details, and blocks over-payment',
+  testWidgets('Debt screen renders debts, details, and blocks over-payment',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
@@ -244,7 +255,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Utang List').last);
+    await tester.tap(find.text('Debt').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Remaining Balances'), findsOneWidget);
@@ -294,6 +305,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Open Reports via floating + menu
+    await tester.tap(find.byTooltip('Add actions'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
 
@@ -349,7 +363,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Settings').last);
+    await tester.tap(find.byTooltip('Open settings').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Alex Rivera'), findsOneWidget);
@@ -378,6 +392,8 @@ void main() {
       250,
       scrollable: settingsScroll,
     );
+    await tester.ensureVisible(find.text('Hide Financial Amounts'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Hide Financial Amounts'));
     await tester.pumpAndSettle();
 
@@ -386,7 +402,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('₱ ••••••'), findsWidgets);
 
-    // Verify Reports also reflects shared privacy masking
+    // Verify Reports also reflects shared privacy masking (opened via + menu)
+    await tester.tap(find.byTooltip('Add actions'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
     expect(find.text('₱ ••••••'), findsWidgets);
@@ -475,8 +493,8 @@ void main() {
     await tester.tap(find.text('Finish Setup'));
     await tester.pumpAndSettle();
 
-    // Logout
-    await tester.tap(find.text('Settings').last);
+    // Logout (via Settings gear in top bar)
+    await tester.tap(find.byTooltip('Open settings').first);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Sign Out'),
@@ -588,7 +606,7 @@ void main() {
     expect(find.text('Safe to Spend'), findsOneWidget);
 
     // Settings -> Sign Out -> back to Welcome screen
-    await tester.tap(find.text('Settings').last);
+    await tester.tap(find.byTooltip('Open settings').first);
     await tester.pumpAndSettle();
     final settingsScroll = find
         .descendant(

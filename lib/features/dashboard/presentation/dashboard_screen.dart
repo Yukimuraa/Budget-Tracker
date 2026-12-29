@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/widgets/floating_bottom_nav.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialogs.dart';
+import '../../../core/widgets/app_header_actions.dart';
 import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -20,9 +22,10 @@ enum DashboardViewState { standard, empty, loading, error, longContent }
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
+    this.isDarkMode = false,
+    this.onToggleTheme,
     required this.onNavigateTab,
+    this.onOpenSettings,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
     this.showStatePreview = false,
@@ -30,8 +33,9 @@ class DashboardScreen extends StatefulWidget {
   });
 
   final bool isDarkMode;
-  final VoidCallback onToggleTheme;
+  final VoidCallback? onToggleTheme;
   final ValueChanged<int> onNavigateTab;
+  final VoidCallback? onOpenSettings;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
   final bool showStatePreview;
@@ -192,23 +196,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      _HeaderIconButton(
-                        icon: _hideAmounts
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        tooltip:
-                            _hideAmounts ? 'Reveal amounts' : 'Hide amounts',
-                        onPressed: _toggleHideAmounts,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      _HeaderIconButton(
-                        icon: widget.isDarkMode
-                            ? Icons.light_mode_outlined
-                            : Icons.dark_mode_outlined,
-                        tooltip: widget.isDarkMode
-                            ? 'Switch to light theme'
-                            : 'Switch to dark theme',
-                        onPressed: widget.onToggleTheme,
+                      AppHeaderActions(
+                        hideAmounts: _hideAmounts,
+                        onToggleHideAmounts: _toggleHideAmounts,
+                        onOpenSettings: widget.onOpenSettings ??
+                            () => widget.onNavigateTab(5),
                       ),
                     ],
                   ),
@@ -399,45 +391,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       },
                     ),
                     const SizedBox(height: AppSpacing.xl),
+                    if (MediaQuery.sizeOf(context).width < 720)
+                      const SizedBox(height: kFloatingNavScrollClearance),
                   ],
                 ]),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.button),
-        side: BorderSide(color: colors.border, width: AppSizes.borderWidth),
-      ),
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        constraints: const BoxConstraints(
-          minWidth: AppSizes.minTouchTarget,
-          minHeight: AppSizes.minTouchTarget,
-        ),
-        icon: Icon(icon, size: AppSizes.iconMd, color: colors.primaryText),
       ),
     );
   }
