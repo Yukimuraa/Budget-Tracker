@@ -53,18 +53,15 @@ void main() {
     expect(find.byTooltip('Add actions'), findsOneWidget);
     // Reports & Settings moved out of bottom bar
     expect(find.text('Utang List'), findsNothing);
-    // Theme toggle removed from top bar; Hide amounts & Settings gear present
+    // Theme toggle & eye/hide-amounts removed from top bar; Settings gear present
     expect(find.byTooltip('Switch to dark theme'), findsNothing);
     expect(find.byTooltip('Switch to light theme'), findsNothing);
+    expect(find.byTooltip('Hide amounts'), findsNothing);
+    expect(find.byTooltip('Reveal amounts'), findsNothing);
     expect(find.byTooltip('Open settings'), findsWidgets);
-
-    await tester.tap(find.byTooltip('Hide amounts').first);
-    await tester.pumpAndSettle();
-    expect(find.text('₱ ••••••'), findsWidgets);
 
     await tester.tap(find.text('USD'));
     await tester.pumpAndSettle();
-    expect(find.text(r'$ ••••••'), findsWidgets);
 
     await tester.tap(find.text('Empty'));
     await tester.pumpAndSettle();

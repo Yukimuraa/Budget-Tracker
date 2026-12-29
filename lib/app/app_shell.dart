@@ -217,55 +217,57 @@ class _AppShellState extends State<AppShell> {
       );
     }
 
-    const leftItems = [
+    const navItems = [
       FloatingNavItem(
         index: 0,
         label: 'Home',
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home,
+        assetPath: 'assets/icons/home.png',
+        fallbackIcon: Icons.home_outlined,
       ),
       FloatingNavItem(
         index: 1,
         label: 'Transactions',
-        icon: Icons.swap_horiz_outlined,
-        activeIcon: Icons.swap_horiz,
+        assetPath: 'assets/icons/transactions.png',
+        fallbackIcon: Icons.swap_horiz_outlined,
       ),
-    ];
-    const rightItems = [
       FloatingNavItem(
         index: 2,
         label: 'Budget',
-        icon: Icons.pie_chart_outline,
-        activeIcon: Icons.pie_chart,
+        assetPath: 'assets/icons/budget.png',
+        fallbackIcon: Icons.pie_chart_outline,
       ),
       FloatingNavItem(
         index: 3,
         label: 'Debt',
-        icon: Icons.receipt_long_outlined,
-        activeIcon: Icons.receipt_long,
+        assetPath: 'assets/icons/debt.png',
+        fallbackIcon: Icons.receipt_long_outlined,
       ),
     ];
 
     final addMenuActions = [
       FloatingAddMenuAction(
         label: 'Income',
-        icon: Icons.arrow_downward_outlined,
+        assetPath: 'assets/icons/income.png',
+        fallbackIcon: Icons.arrow_downward_outlined,
         onTap: () => _openQuickTransaction(TransactionType.income),
       ),
       FloatingAddMenuAction(
         label: 'Expense',
-        icon: Icons.arrow_upward_outlined,
+        assetPath: 'assets/icons/expense.png',
+        fallbackIcon: Icons.arrow_upward_outlined,
         onTap: () => _openQuickTransaction(TransactionType.expense),
       ),
       FloatingAddMenuAction(
         label: 'Reports',
-        icon: Icons.bar_chart_outlined,
+        assetPath: 'assets/icons/reports.png',
+        fallbackIcon: Icons.bar_chart_outlined,
         onTap: () => _setIndex(4),
       ),
       FloatingAddMenuAction(
         label: 'Scan Receipt',
         subtitle: 'Camera/OCR coming soon',
-        icon: Icons.document_scanner_outlined,
+        assetPath: 'assets/icons/scan_receipt.png',
+        fallbackIcon: Icons.document_scanner_outlined,
         onTap: () => _openQuickTransaction(
           TransactionType.expense,
           highlightReceipt: true,
@@ -300,8 +302,7 @@ class _AppShellState extends State<AppShell> {
                 bottom: 0,
                 child: FloatingBottomNavBar(
                   currentIndex: _currentIndex,
-                  leftItems: leftItems,
-                  rightItems: rightItems,
+                  items: navItems,
                   isMenuOpen: _isAddMenuOpen,
                   onSelected: _setIndex,
                   onToggleMenu: _toggleAddMenu,

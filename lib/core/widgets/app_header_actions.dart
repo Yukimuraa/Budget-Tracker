@@ -3,43 +3,33 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-/// Shared top-bar action buttons for main application screens.
+/// Shared top-bar action area for main application screens.
 ///
-/// Preserves the Hide/Reveal Amounts toggle and pairs it with a Settings
-/// gear button. Theme switching lives inside the Settings screen.
+/// Displays only the Settings gear button. Amount visibility remains
+/// persisted in preferences and editable inside Settings.
 class AppHeaderActions extends StatelessWidget {
   const AppHeaderActions({
     super.key,
-    required this.hideAmounts,
-    required this.onToggleHideAmounts,
+    this.hideAmounts,
+    this.onToggleHideAmounts,
     this.onOpenSettings,
   });
 
-  final bool hideAmounts;
-  final VoidCallback onToggleHideAmounts;
+  /// Kept optional for caller compatibility; no header eye button is rendered.
+  final bool? hideAmounts;
+
+  /// Kept optional for caller compatibility; no header eye button is rendered.
+  final VoidCallback? onToggleHideAmounts;
+
   final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _HeaderActionButton(
-          icon: hideAmounts
-              ? Icons.visibility_outlined
-              : Icons.visibility_off_outlined,
-          tooltip: hideAmounts ? 'Reveal amounts' : 'Hide amounts',
-          onPressed: onToggleHideAmounts,
-        ),
-        if (onOpenSettings != null) ...[
-          const SizedBox(width: AppSpacing.xs),
-          _HeaderActionButton(
-            icon: Icons.settings_outlined,
-            tooltip: 'Open settings',
-            onPressed: onOpenSettings!,
-          ),
-        ],
-      ],
+    if (onOpenSettings == null) return const SizedBox.shrink();
+    return _HeaderActionButton(
+      icon: Icons.settings_outlined,
+      tooltip: 'Open settings',
+      onPressed: onOpenSettings!,
     );
   }
 }

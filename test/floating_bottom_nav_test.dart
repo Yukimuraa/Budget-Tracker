@@ -22,7 +22,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  testWidgets('Floating nav renders cleanly at 360x780 and 375x812 with no overflow',
+  testWidgets('Floating nav order puts + at far right with clean header at 360x780 and 375x812',
       (WidgetTester tester) async {
     for (final size in const [Size(360, 780), Size(375, 812)]) {
       tester.view.physicalSize = size;
@@ -48,7 +48,23 @@ void main() {
       expect(find.text('Debt'), findsOneWidget);
       expect(find.text('Utang List'), findsNothing);
       expect(find.byTooltip('Add actions'), findsOneWidget);
+
+      // Verify strict left-to-right order: Home < Transactions < Budget < Debt < +
+      final homeX = tester.getCenter(find.text('Home')).dx;
+      final txX = tester.getCenter(find.text('Transactions')).dx;
+      final budgetX = tester.getCenter(find.text('Budget')).dx;
+      final debtX = tester.getCenter(find.text('Debt')).dx;
+      final addX = tester.getCenter(find.byTooltip('Add actions')).dx;
+
+      expect(homeX, lessThan(txX));
+      expect(txX, lessThan(budgetX));
+      expect(budgetX, lessThan(debtX));
+      expect(debtX, lessThan(addX));
+
+      // Header cleanup: only Settings gear remains (no eye or theme toggle)
       expect(find.byTooltip('Open settings'), findsWidgets);
+      expect(find.byTooltip('Hide amounts'), findsNothing);
+      expect(find.byTooltip('Reveal amounts'), findsNothing);
       expect(find.byTooltip('Toggle theme'), findsNothing);
       expect(find.byTooltip('Switch to dark theme'), findsNothing);
       expect(find.byTooltip('Switch to light theme'), findsNothing);

@@ -11,45 +11,86 @@ class FloatingNavItem {
   const FloatingNavItem({
     required this.index,
     required this.label,
-    required this.icon,
-    required this.activeIcon,
+    required this.assetPath,
+    this.fallbackIcon,
   });
 
   final int index;
   final String label;
-  final IconData icon;
-  final IconData activeIcon;
+  final String assetPath;
+  final IconData? fallbackIcon;
 }
 
 class FloatingAddMenuAction {
   const FloatingAddMenuAction({
     required this.label,
-    required this.icon,
+    required this.assetPath,
     required this.onTap,
     this.subtitle,
+    this.fallbackIcon,
   });
 
   final String label;
   final String? subtitle;
-  final IconData icon;
+  final String assetPath;
   final VoidCallback onTap;
+  final IconData? fallbackIcon;
 }
 
-/// Floating pill bottom navigation bar with a central circular `+` action.
+/// Renders a duotone PNG icon tinted to [color] while preserving alpha depth.
+///
+/// Logs an explicit diagnostic message and displays [fallbackIcon] instead of
+/// a broken-image X if the asset cannot be loaded.
+class _TintedAssetIcon extends StatelessWidget {
+  const _TintedAssetIcon({
+    required this.assetPath,
+    required this.color,
+    required this.size,
+    this.fallbackIcon,
+  });
+
+  final String assetPath;
+  final Color color;
+  final double size;
+  final IconData? fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      assetPath,
+      width: size,
+      height: size,
+      color: color,
+      colorBlendMode: BlendMode.srcIn,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: '',
+      excludeFromSemantics: true,
+      errorBuilder: (context, error, stackTrace) {
+        debugPrint('Missing or unreadable icon asset: $assetPath ($error)');
+        return Icon(
+          fallbackIcon ?? Icons.help_outline,
+          size: size,
+          color: color,
+        );
+      },
+    );
+  }
+}
+
+/// Floating pill bottom navigation bar with:
+/// Home, Transactions, Budget, Debt, and `+` (Add) at the far right.
 class FloatingBottomNavBar extends StatelessWidget {
   const FloatingBottomNavBar({
     super.key,
     required this.currentIndex,
-    required this.leftItems,
-    required this.rightItems,
+    required this.items,
     required this.isMenuOpen,
     required this.onSelected,
     required this.onToggleMenu,
   });
 
   final int currentIndex;
-  final List<FloatingNavItem> leftItems;
-  final List<FloatingNavItem> rightItems;
+  final List<FloatingNavItem> items;
   final bool isMenuOpen;
   final ValueChanged<int> onSelected;
   final VoidCallback onToggleMenu;
@@ -75,10 +116,13 @@ class FloatingBottomNavBar extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 440),
             child: Container(
               height: 68,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              padding: const EdgeInsets.only(
+                left: AppSpacing.xs,
+                right: AppSpacing.xs,
+              ),
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(34),
                 border: Border.all(
                   color: colors.border,
                   width: AppSizes.borderWidth,
@@ -93,7 +137,7 @@ class FloatingBottomNavBar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  for (final item in leftItems)
+                  for (final item in items)
                     Expanded(
                       child: _FloatingNavTab(
                         item: item,
@@ -101,36 +145,32 @@ class FloatingBottomNavBar extends StatelessWidget {
                         onTap: () => onSelected(item.index),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xxs,
-                    ),
-                    child: Semantics(
-                      button: true,
-                      label: isMenuOpen ? 'Close add menu' : 'Add actions',
-                      child: Tooltip(
-                        message: isMenuOpen ? 'Close add menu' : 'Add actions',
-                        child: Material(
-                          color: colors.primaryAccent,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            onTap: onToggleMenu,
-                            customBorder: const CircleBorder(),
-                            child: SizedBox(
-                              width: 52,
-                              height: 52,
-                              child: Center(
-                                child: AnimatedRotation(
-                                  turns: isMenuOpen ? 0.125 : 0.0,
-                                  duration: disableAnimations
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 200),
-                                  curve: Curves.easeOutCubic,
-                                  child: Icon(
-                                    Icons.add,
-                                    size: 28,
-                                    color: colors.onPrimaryAccent,
-                                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Semantics(
+                    button: true,
+                    label: isMenuOpen ? 'Close add menu' : 'Add actions',
+                    child: Tooltip(
+                      message: isMenuOpen ? 'Close add menu' : 'Add actions',
+                      child: Material(
+                        color: colors.primaryAccent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: onToggleMenu,
+                          customBorder: const CircleBorder(),
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Center(
+                              child: AnimatedRotation(
+                                turns: isMenuOpen ? 0.125 : 0.0,
+                                duration: disableAnimations
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                child: Icon(
+                                  Icons.add,
+                                  size: 28,
+                                  color: colors.onPrimaryAccent,
                                 ),
                               ),
                             ),
@@ -139,14 +179,6 @@ class FloatingBottomNavBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final item in rightItems)
-                    Expanded(
-                      child: _FloatingNavTab(
-                        item: item,
-                        isSelected: currentIndex == item.index,
-                        onTap: () => onSelected(item.index),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -194,10 +226,14 @@ class _FloatingNavTab extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  isSelected ? item.activeIcon : item.icon,
-                  size: 22,
-                  color: fg,
+                Opacity(
+                  opacity: isSelected ? 1.0 : 0.72,
+                  child: _TintedAssetIcon(
+                    assetPath: item.assetPath,
+                    color: fg,
+                    size: 22,
+                    fallbackIcon: item.fallbackIcon,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 FittedBox(
@@ -222,7 +258,7 @@ class _FloatingNavTab extends StatelessWidget {
   }
 }
 
-/// Animated floating popover menu displayed above the central `+` button.
+/// Animated floating popover menu displayed above the far-right `+` button.
 class FloatingAddMenuOverlay extends StatefulWidget {
   const FloatingAddMenuOverlay({
     super.key,
@@ -334,7 +370,8 @@ class _FloatingAddMenuOverlayState extends State<FloatingAddMenuOverlay>
               left: AppSpacing.md,
               right: AppSpacing.md,
               bottom: 92 + MediaQuery.paddingOf(context).bottom,
-              child: Center(
+              child: Align(
+                alignment: Alignment.bottomRight,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 280),
                   child: FadeTransition(
@@ -343,7 +380,7 @@ class _FloatingAddMenuOverlayState extends State<FloatingAddMenuOverlay>
                       position: _slide,
                       child: ScaleTransition(
                         scale: _scale,
-                        alignment: Alignment.bottomCenter,
+                        alignment: Alignment.bottomRight,
                         child: Material(
                           color: Colors.transparent,
                           child: Container(
@@ -435,10 +472,13 @@ class _PopoverActionTile extends StatelessWidget {
                   color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(AppRadii.chip),
                 ),
-                child: Icon(
-                  action.icon,
-                  size: AppSizes.iconSm,
-                  color: colors.primaryAccent,
+                child: Center(
+                  child: _TintedAssetIcon(
+                    assetPath: action.assetPath,
+                    color: colors.primaryAccent,
+                    size: AppSizes.iconSm,
+                    fallbackIcon: action.fallbackIcon,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
