@@ -1,17 +1,22 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:budget_tracker/app/app.dart';
+import 'package:budget_tracker/core/database/database_connection.dart';
+import 'package:budget_tracker/core/security/session_storage.dart';
 import 'package:budget_tracker/features/auth/models/auth_controller.dart';
 
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
   const viewports = <String, Size>{
@@ -37,11 +42,17 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
 
+      final testDb =
+          DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+      addTearDown(testDb.close);
+
       await tester.pumpWidget(
         BudgetTrackerApp(
           key: ValueKey(entry.key),
           initialThemeMode: themeMode,
           initialAuthState: AuthFlowState.authenticated,
+          database: testDb,
+          sessionStorage: InMemorySessionStorage(),
         ),
       );
       await tester.pumpAndSettle();
@@ -95,6 +106,10 @@ void main() {
       tester.view.physicalSize = sample.$2;
       tester.view.devicePixelRatio = 1.0;
 
+      final testDb =
+          DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+      addTearDown(testDb.close);
+
       await tester.pumpWidget(
         RepaintBoundary(
           key: boundaryKey,
@@ -102,6 +117,8 @@ void main() {
             key: ValueKey(sample.$1),
             initialThemeMode: sample.$3,
             initialAuthState: AuthFlowState.authenticated,
+            database: testDb,
+            sessionStorage: InMemorySessionStorage(),
           ),
         ),
       );

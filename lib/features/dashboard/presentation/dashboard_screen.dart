@@ -11,9 +11,9 @@ import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/budget_progress_bar.dart';
 import '../../../core/widgets/debt_card.dart';
-import '../../../core/widgets/financial_summary_card.dart';
 import '../../../core/widgets/transaction_list_item.dart';
 import '../models/dashboard_mock_data.dart';
+import 'widgets/safe_to_spend_card.dart';
 
 enum DashboardViewState { standard, empty, loading, error, longContent }
 
@@ -26,6 +26,7 @@ class DashboardScreen extends StatefulWidget {
     this.hideAmounts = false,
     this.onToggleHideAmounts,
     this.showStatePreview = false,
+    this.safeToSpendCardColor,
   });
 
   final bool isDarkMode;
@@ -34,6 +35,7 @@ class DashboardScreen extends StatefulWidget {
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
   final bool showStatePreview;
+  final Color? safeToSpendCardColor;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -42,6 +44,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _localHideAmounts = false;
   DashboardViewState _viewState = DashboardViewState.standard;
+  AppCurrency _heroCurrency = AppCurrency.php;
 
   bool get _hideAmounts =>
       widget.onToggleHideAmounts != null ? widget.hideAmounts : _localHideAmounts;
@@ -238,28 +241,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onAction: _openQuickAddSheet,
                     )
                   else ...[
-                    // Total Balance + Income/Expense Summary (PHP & USD separate)
-                    FinancialSummaryCard(
-                      title: 'Total Balance',
-                      subtitle: 'PHP and USD are tracked separately',
-                      phpAmount: DashboardMockData.totalBalancePhp,
-                      usdAmount: DashboardMockData.totalBalanceUsd,
-                      incomePhp: DashboardMockData.monthlyIncomePhp,
-                      expensePhp: DashboardMockData.monthlyExpensePhp,
-                      incomeUsd: DashboardMockData.monthlyIncomeUsd,
-                      expenseUsd: DashboardMockData.monthlyExpenseUsd,
+                    // Safe to Spend Editorial Hero Card (PHP & USD kept separate)
+                    SafeToSpendCard(
+                      currency: _heroCurrency,
+                      surfaceColor: widget.safeToSpendCardColor,
+                      wholeAmount: _heroCurrency == AppCurrency.php
+                          ? DashboardMockData.safeToSpendPhpWhole
+                          : DashboardMockData.safeToSpendUsdWhole,
+                      cents: _heroCurrency == AppCurrency.php
+                          ? DashboardMockData.safeToSpendPhpCents
+                          : DashboardMockData.safeToSpendUsdCents,
+                      description:
+                          'Preview estimate after upcoming bills & set-aside goals',
+                      statusLabel: 'PREVIEW',
+                      currentDate: today,
+                      billsDue: _heroCurrency == AppCurrency.php
+                          ? DashboardMockData.billsDuePhp
+                          : DashboardMockData.billsDueUsd,
+                      unassignedAmount: _heroCurrency == AppCurrency.php
+                          ? DashboardMockData.unassignedPhp
+                          : DashboardMockData.unassignedUsd,
+                      setAsideAmount: _heroCurrency == AppCurrency.php
+                          ? DashboardMockData.setAsidePhp
+                          : DashboardMockData.setAsideUsd,
                       hideAmounts: _hideAmounts,
-                      trailingAction: IconButton(
-                        onPressed: _toggleHideAmounts,
-                        tooltip: _hideAmounts ? 'Show balances' : 'Hide balances',
-                        icon: Icon(
-                          _hideAmounts
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: AppSizes.iconMd,
-                          color: colors.secondaryText,
-                        ),
-                      ),
+                      onCurrencyChanged: (c) =>
+                          setState(() => _heroCurrency = c),
+                      onToggleHideAmounts: _toggleHideAmounts,
                     ),
                     const SizedBox(height: AppSpacing.md),
 

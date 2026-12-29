@@ -15,6 +15,11 @@ class Users extends Table {
       .withDefault(const Constant('PHP'))();
   TextColumn get themeMode =>
       text().withDefault(const Constant('light'))();
+  TextColumn get accentColorHex =>
+      text().withDefault(const Constant('#D9F24B'))();
+  TextColumn get safeToSpendColorMode =>
+      text().withDefault(const Constant('follow_app_color'))();
+  TextColumn get customSafeToSpendColorHex => text().nullable()();
   BoolColumn get hideAmounts =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get notificationsEnabled =>

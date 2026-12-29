@@ -46,18 +46,23 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     setState(() => _isSubmitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    if (!mounted) return;
-
-    widget.auth.login(
+    final result = await widget.auth.login(
       email: _emailCtrl.text,
       password: _passwordCtrl.text,
       rememberMe: _rememberMe,
       preferences: widget.preferences,
     );
-    if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+    if (!mounted) return;
+
+    if (!result.ok) {
+      setState(() {
+        _isSubmitting = false;
+        _formError = result.errorMessage ?? 'Invalid email or password.';
+      });
+      return;
     }
+
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override

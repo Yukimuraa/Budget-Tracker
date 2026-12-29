@@ -94,6 +94,41 @@ class AppColors extends ThemeExtension<AppColors> {
     onPrimaryAccent: Color(0xFF171B18),
   );
 
+  static const AppColors amoled = AppColors(
+    background: Color(0xFF000000),
+    surface: Color(0xFF0E110E),
+    secondarySurface: Color(0xFF161B16),
+    primaryText: Color(0xFFF1F2EC),
+    secondaryText: Color(0xFFA7AEA5),
+    border: Color(0xFF242B24),
+    primaryAccent: Color(0xFF9AB39C),
+    accentSoft: Color(0xFF223026),
+    secondaryAccent: Color(0xFFD3A487),
+    sand: Color(0xFF26211B),
+    positive: Color(0xFF84B88E),
+    positiveSoft: Color(0xFF18281B),
+    negative: Color(0xFFD9827C),
+    negativeSoft: Color(0xFF2E1B1A),
+    warning: Color(0xFFD8A866),
+    warningSoft: Color(0xFF2C2418),
+    neutral: Color(0xFF9DA39B),
+    neutralSoft: Color(0xFF1E231F),
+    onPrimaryAccent: Color(0xFF000000),
+  );
+
+  /// Returns a copy of this palette with custom accent and accessible ink colors.
+  AppColors withCustomAccent({
+    required Color accent,
+    required Color onAccent,
+    required Color accentSoft,
+  }) {
+    return copyWith(
+      primaryAccent: accent,
+      onPrimaryAccent: onAccent,
+      accentSoft: accentSoft,
+    );
+  }
+
   @override
   AppColors copyWith({
     Color? background,

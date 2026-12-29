@@ -4,11 +4,41 @@ import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'appearance_settings.dart';
 
 abstract final class AppTheme {
-  static ThemeData light() => _build(Brightness.light, AppColors.light);
+  static ThemeData light({AppearanceSettings? appearance}) {
+    final colors = _applyAccent(AppColors.light, Brightness.light, appearance);
+    return _build(Brightness.light, colors);
+  }
 
-  static ThemeData dark() => _build(Brightness.dark, AppColors.dark);
+  static ThemeData dark({AppearanceSettings? appearance}) {
+    final base = appearance?.themeMode == AppThemeMode.amoled
+        ? AppColors.amoled
+        : AppColors.dark;
+    final colors = _applyAccent(base, Brightness.dark, appearance);
+    return _build(Brightness.dark, colors);
+  }
+
+  static AppColors _applyAccent(
+    AppColors base,
+    Brightness brightness,
+    AppearanceSettings? appearance,
+  ) {
+    if (appearance == null || appearance.isDefaultAccent) {
+      return base;
+    }
+    final accent = appearance.accentColor;
+    return base.withCustomAccent(
+      accent: accent,
+      onAccent: AppColorUtils.accessibleForegroundFor(accent),
+      accentSoft: AppColorUtils.softTintFor(
+        accent,
+        brightness,
+        baseColor: base.background,
+      ),
+    );
+  }
 
   static ThemeData _build(Brightness brightness, AppColors colors) {
     final isLight = brightness == Brightness.light;

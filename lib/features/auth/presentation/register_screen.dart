@@ -31,6 +31,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _acceptedTerms = false;
   bool _isSubmitting = false;
   String? _termsError;
+  String? _formError;
 
   @override
   void dispose() {
@@ -44,6 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _submit() async {
     final formValid = _formKey.currentState?.validate() ?? false;
     setState(() {
+      _formError = null;
       _termsError = _acceptedTerms
           ? null
           : 'Please accept the Terms and Conditions to continue.';
@@ -51,18 +53,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!formValid || !_acceptedTerms) return;
 
     setState(() => _isSubmitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    if (!mounted) return;
-
-    widget.auth.register(
+    final result = await widget.auth.register(
       fullName: _nameCtrl.text,
       email: _emailCtrl.text,
       password: _passwordCtrl.text,
       preferences: widget.preferences,
     );
-    if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+    if (!mounted) return;
+
+    if (!result.ok) {
+      setState(() {
+        _isSubmitting = false;
+        _formError = result.errorMessage ?? 'Unable to register account.';
+      });
+      return;
     }
+
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override
@@ -86,10 +93,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Text('Get started', style: textTheme.headlineMedium),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Create your private individual Budget Tracker account.',
+                      'Create a private local profile on this device. No email server is used.',
                       style: textTheme.bodyMedium,
                     ),
                     const SizedBox(height: AppSpacing.lg),
+                    if (_formError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: colors.negativeSoft,
+                          borderRadius: BorderRadius.circular(AppRadii.input),
+                          border: Border.all(
+                            color: colors.negative.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 18,
+                              color: colors.negative,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Text(
+                                _formError!,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colors.negative,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
                     AppTextField(
                       controller: _nameCtrl,
                       label: 'Full Name',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
+import '../features/auth/models/auth_controller.dart';
 import '../features/budget/presentation/budget_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
@@ -26,11 +27,13 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.preferences,
+    this.auth,
     this.onLogout,
     this.showStatePreview = false,
   });
 
   final AppPreferencesController preferences;
+  final AuthController? auth;
   final VoidCallback? onLogout;
   final bool showStatePreview;
 
@@ -93,6 +96,7 @@ class _AppShellState extends State<AppShell> {
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,
+        safeToSpendCardColor: prefs.appearance.resolvedSafeToSpendColor,
       ),
       TransactionsScreen(
         isDarkMode: isDarkMode,
@@ -125,6 +129,7 @@ class _AppShellState extends State<AppShell> {
       ),
       SettingsScreen(
         preferences: prefs,
+        auth: widget.auth,
         onLogout: widget.onLogout,
       ),
     ];

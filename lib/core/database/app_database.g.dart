@@ -50,6 +50,118 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _passwordHashMeta = const VerificationMeta(
+    'passwordHash',
+  );
+  @override
+  late final GeneratedColumn<String> passwordHash = GeneratedColumn<String>(
+    'password_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _onboardingCompletedMeta =
+      const VerificationMeta('onboardingCompleted');
+  @override
+  late final GeneratedColumn<bool> onboardingCompleted = GeneratedColumn<bool>(
+    'onboarding_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("onboarding_completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AppCurrency, String>
+  defaultCurrency = GeneratedColumn<String>(
+    'default_currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  ).withConverter<AppCurrency>($UsersTable.$converterdefaultCurrency);
+  static const VerificationMeta _themeModeMeta = const VerificationMeta(
+    'themeMode',
+  );
+  @override
+  late final GeneratedColumn<String> themeMode = GeneratedColumn<String>(
+    'theme_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('light'),
+  );
+  static const VerificationMeta _accentColorHexMeta = const VerificationMeta(
+    'accentColorHex',
+  );
+  @override
+  late final GeneratedColumn<String> accentColorHex = GeneratedColumn<String>(
+    'accent_color_hex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('#D9F24B'),
+  );
+  static const VerificationMeta _safeToSpendColorModeMeta =
+      const VerificationMeta('safeToSpendColorMode');
+  @override
+  late final GeneratedColumn<String> safeToSpendColorMode =
+      GeneratedColumn<String>(
+        'safe_to_spend_color_mode',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('follow_app_color'),
+      );
+  static const VerificationMeta _customSafeToSpendColorHexMeta =
+      const VerificationMeta('customSafeToSpendColorHex');
+  @override
+  late final GeneratedColumn<String> customSafeToSpendColorHex =
+      GeneratedColumn<String>(
+        'custom_safe_to_spend_color_hex',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _hideAmountsMeta = const VerificationMeta(
+    'hideAmounts',
+  );
+  @override
+  late final GeneratedColumn<bool> hideAmounts = GeneratedColumn<bool>(
+    'hide_amounts',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hide_amounts" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _notificationsEnabledMeta =
+      const VerificationMeta('notificationsEnabled');
+  @override
+  late final GeneratedColumn<bool> notificationsEnabled = GeneratedColumn<bool>(
+    'notifications_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("notifications_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -94,6 +206,15 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     id,
     displayName,
     email,
+    passwordHash,
+    onboardingCompleted,
+    defaultCurrency,
+    themeMode,
+    accentColorHex,
+    safeToSpendColorMode,
+    customSafeToSpendColorHex,
+    hideAmounts,
+    notificationsEnabled,
     createdAt,
     updatedAt,
     isActive,
@@ -131,6 +252,75 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
       );
     } else if (isInserting) {
       context.missing(_emailMeta);
+    }
+    if (data.containsKey('password_hash')) {
+      context.handle(
+        _passwordHashMeta,
+        passwordHash.isAcceptableOrUnknown(
+          data['password_hash']!,
+          _passwordHashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('onboarding_completed')) {
+      context.handle(
+        _onboardingCompletedMeta,
+        onboardingCompleted.isAcceptableOrUnknown(
+          data['onboarding_completed']!,
+          _onboardingCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('theme_mode')) {
+      context.handle(
+        _themeModeMeta,
+        themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    }
+    if (data.containsKey('accent_color_hex')) {
+      context.handle(
+        _accentColorHexMeta,
+        accentColorHex.isAcceptableOrUnknown(
+          data['accent_color_hex']!,
+          _accentColorHexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('safe_to_spend_color_mode')) {
+      context.handle(
+        _safeToSpendColorModeMeta,
+        safeToSpendColorMode.isAcceptableOrUnknown(
+          data['safe_to_spend_color_mode']!,
+          _safeToSpendColorModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('custom_safe_to_spend_color_hex')) {
+      context.handle(
+        _customSafeToSpendColorHexMeta,
+        customSafeToSpendColorHex.isAcceptableOrUnknown(
+          data['custom_safe_to_spend_color_hex']!,
+          _customSafeToSpendColorHexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hide_amounts')) {
+      context.handle(
+        _hideAmountsMeta,
+        hideAmounts.isAcceptableOrUnknown(
+          data['hide_amounts']!,
+          _hideAmountsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notifications_enabled')) {
+      context.handle(
+        _notificationsEnabledMeta,
+        notificationsEnabled.isAcceptableOrUnknown(
+          data['notifications_enabled']!,
+          _notificationsEnabledMeta,
+        ),
+      );
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -171,6 +361,44 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         DriftSqlType.string,
         data['${effectivePrefix}email'],
       )!,
+      passwordHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}password_hash'],
+      )!,
+      onboardingCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}onboarding_completed'],
+      )!,
+      defaultCurrency: $UsersTable.$converterdefaultCurrency.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}default_currency'],
+        )!,
+      ),
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
+      accentColorHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}accent_color_hex'],
+      )!,
+      safeToSpendColorMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}safe_to_spend_color_mode'],
+      )!,
+      customSafeToSpendColorHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_safe_to_spend_color_hex'],
+      ),
+      hideAmounts: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hide_amounts'],
+      )!,
+      notificationsEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}notifications_enabled'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -190,12 +418,24 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
   $UsersTable createAlias(String alias) {
     return $UsersTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<AppCurrency, String> $converterdefaultCurrency =
+      const AppCurrencyConverter();
 }
 
 class User extends DataClass implements Insertable<User> {
   final int id;
   final String displayName;
   final String email;
+  final String passwordHash;
+  final bool onboardingCompleted;
+  final AppCurrency defaultCurrency;
+  final String themeMode;
+  final String accentColorHex;
+  final String safeToSpendColorMode;
+  final String? customSafeToSpendColorHex;
+  final bool hideAmounts;
+  final bool notificationsEnabled;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isActive;
@@ -203,6 +443,15 @@ class User extends DataClass implements Insertable<User> {
     required this.id,
     required this.displayName,
     required this.email,
+    required this.passwordHash,
+    required this.onboardingCompleted,
+    required this.defaultCurrency,
+    required this.themeMode,
+    required this.accentColorHex,
+    required this.safeToSpendColorMode,
+    this.customSafeToSpendColorHex,
+    required this.hideAmounts,
+    required this.notificationsEnabled,
     required this.createdAt,
     required this.updatedAt,
     required this.isActive,
@@ -213,6 +462,23 @@ class User extends DataClass implements Insertable<User> {
     map['id'] = Variable<int>(id);
     map['display_name'] = Variable<String>(displayName);
     map['email'] = Variable<String>(email);
+    map['password_hash'] = Variable<String>(passwordHash);
+    map['onboarding_completed'] = Variable<bool>(onboardingCompleted);
+    {
+      map['default_currency'] = Variable<String>(
+        $UsersTable.$converterdefaultCurrency.toSql(defaultCurrency),
+      );
+    }
+    map['theme_mode'] = Variable<String>(themeMode);
+    map['accent_color_hex'] = Variable<String>(accentColorHex);
+    map['safe_to_spend_color_mode'] = Variable<String>(safeToSpendColorMode);
+    if (!nullToAbsent || customSafeToSpendColorHex != null) {
+      map['custom_safe_to_spend_color_hex'] = Variable<String>(
+        customSafeToSpendColorHex,
+      );
+    }
+    map['hide_amounts'] = Variable<bool>(hideAmounts);
+    map['notifications_enabled'] = Variable<bool>(notificationsEnabled);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['is_active'] = Variable<bool>(isActive);
@@ -224,6 +490,18 @@ class User extends DataClass implements Insertable<User> {
       id: Value(id),
       displayName: Value(displayName),
       email: Value(email),
+      passwordHash: Value(passwordHash),
+      onboardingCompleted: Value(onboardingCompleted),
+      defaultCurrency: Value(defaultCurrency),
+      themeMode: Value(themeMode),
+      accentColorHex: Value(accentColorHex),
+      safeToSpendColorMode: Value(safeToSpendColorMode),
+      customSafeToSpendColorHex:
+          customSafeToSpendColorHex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customSafeToSpendColorHex),
+      hideAmounts: Value(hideAmounts),
+      notificationsEnabled: Value(notificationsEnabled),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isActive: Value(isActive),
@@ -239,6 +517,25 @@ class User extends DataClass implements Insertable<User> {
       id: serializer.fromJson<int>(json['id']),
       displayName: serializer.fromJson<String>(json['displayName']),
       email: serializer.fromJson<String>(json['email']),
+      passwordHash: serializer.fromJson<String>(json['passwordHash']),
+      onboardingCompleted: serializer.fromJson<bool>(
+        json['onboardingCompleted'],
+      ),
+      defaultCurrency: serializer.fromJson<AppCurrency>(
+        json['defaultCurrency'],
+      ),
+      themeMode: serializer.fromJson<String>(json['themeMode']),
+      accentColorHex: serializer.fromJson<String>(json['accentColorHex']),
+      safeToSpendColorMode: serializer.fromJson<String>(
+        json['safeToSpendColorMode'],
+      ),
+      customSafeToSpendColorHex: serializer.fromJson<String?>(
+        json['customSafeToSpendColorHex'],
+      ),
+      hideAmounts: serializer.fromJson<bool>(json['hideAmounts']),
+      notificationsEnabled: serializer.fromJson<bool>(
+        json['notificationsEnabled'],
+      ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isActive: serializer.fromJson<bool>(json['isActive']),
@@ -251,6 +548,17 @@ class User extends DataClass implements Insertable<User> {
       'id': serializer.toJson<int>(id),
       'displayName': serializer.toJson<String>(displayName),
       'email': serializer.toJson<String>(email),
+      'passwordHash': serializer.toJson<String>(passwordHash),
+      'onboardingCompleted': serializer.toJson<bool>(onboardingCompleted),
+      'defaultCurrency': serializer.toJson<AppCurrency>(defaultCurrency),
+      'themeMode': serializer.toJson<String>(themeMode),
+      'accentColorHex': serializer.toJson<String>(accentColorHex),
+      'safeToSpendColorMode': serializer.toJson<String>(safeToSpendColorMode),
+      'customSafeToSpendColorHex': serializer.toJson<String?>(
+        customSafeToSpendColorHex,
+      ),
+      'hideAmounts': serializer.toJson<bool>(hideAmounts),
+      'notificationsEnabled': serializer.toJson<bool>(notificationsEnabled),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isActive': serializer.toJson<bool>(isActive),
@@ -261,6 +569,15 @@ class User extends DataClass implements Insertable<User> {
     int? id,
     String? displayName,
     String? email,
+    String? passwordHash,
+    bool? onboardingCompleted,
+    AppCurrency? defaultCurrency,
+    String? themeMode,
+    String? accentColorHex,
+    String? safeToSpendColorMode,
+    Value<String?> customSafeToSpendColorHex = const Value.absent(),
+    bool? hideAmounts,
+    bool? notificationsEnabled,
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isActive,
@@ -268,6 +585,17 @@ class User extends DataClass implements Insertable<User> {
     id: id ?? this.id,
     displayName: displayName ?? this.displayName,
     email: email ?? this.email,
+    passwordHash: passwordHash ?? this.passwordHash,
+    onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+    themeMode: themeMode ?? this.themeMode,
+    accentColorHex: accentColorHex ?? this.accentColorHex,
+    safeToSpendColorMode: safeToSpendColorMode ?? this.safeToSpendColorMode,
+    customSafeToSpendColorHex: customSafeToSpendColorHex.present
+        ? customSafeToSpendColorHex.value
+        : this.customSafeToSpendColorHex,
+    hideAmounts: hideAmounts ?? this.hideAmounts,
+    notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     isActive: isActive ?? this.isActive,
@@ -279,6 +607,31 @@ class User extends DataClass implements Insertable<User> {
           ? data.displayName.value
           : this.displayName,
       email: data.email.present ? data.email.value : this.email,
+      passwordHash: data.passwordHash.present
+          ? data.passwordHash.value
+          : this.passwordHash,
+      onboardingCompleted: data.onboardingCompleted.present
+          ? data.onboardingCompleted.value
+          : this.onboardingCompleted,
+      defaultCurrency: data.defaultCurrency.present
+          ? data.defaultCurrency.value
+          : this.defaultCurrency,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
+      accentColorHex: data.accentColorHex.present
+          ? data.accentColorHex.value
+          : this.accentColorHex,
+      safeToSpendColorMode: data.safeToSpendColorMode.present
+          ? data.safeToSpendColorMode.value
+          : this.safeToSpendColorMode,
+      customSafeToSpendColorHex: data.customSafeToSpendColorHex.present
+          ? data.customSafeToSpendColorHex.value
+          : this.customSafeToSpendColorHex,
+      hideAmounts: data.hideAmounts.present
+          ? data.hideAmounts.value
+          : this.hideAmounts,
+      notificationsEnabled: data.notificationsEnabled.present
+          ? data.notificationsEnabled.value
+          : this.notificationsEnabled,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
@@ -291,6 +644,15 @@ class User extends DataClass implements Insertable<User> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('email: $email, ')
+          ..write('passwordHash: $passwordHash, ')
+          ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('defaultCurrency: $defaultCurrency, ')
+          ..write('themeMode: $themeMode, ')
+          ..write('accentColorHex: $accentColorHex, ')
+          ..write('safeToSpendColorMode: $safeToSpendColorMode, ')
+          ..write('customSafeToSpendColorHex: $customSafeToSpendColorHex, ')
+          ..write('hideAmounts: $hideAmounts, ')
+          ..write('notificationsEnabled: $notificationsEnabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isActive: $isActive')
@@ -299,8 +661,23 @@ class User extends DataClass implements Insertable<User> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, displayName, email, createdAt, updatedAt, isActive);
+  int get hashCode => Object.hash(
+    id,
+    displayName,
+    email,
+    passwordHash,
+    onboardingCompleted,
+    defaultCurrency,
+    themeMode,
+    accentColorHex,
+    safeToSpendColorMode,
+    customSafeToSpendColorHex,
+    hideAmounts,
+    notificationsEnabled,
+    createdAt,
+    updatedAt,
+    isActive,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -308,6 +685,15 @@ class User extends DataClass implements Insertable<User> {
           other.id == this.id &&
           other.displayName == this.displayName &&
           other.email == this.email &&
+          other.passwordHash == this.passwordHash &&
+          other.onboardingCompleted == this.onboardingCompleted &&
+          other.defaultCurrency == this.defaultCurrency &&
+          other.themeMode == this.themeMode &&
+          other.accentColorHex == this.accentColorHex &&
+          other.safeToSpendColorMode == this.safeToSpendColorMode &&
+          other.customSafeToSpendColorHex == this.customSafeToSpendColorHex &&
+          other.hideAmounts == this.hideAmounts &&
+          other.notificationsEnabled == this.notificationsEnabled &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.isActive == this.isActive);
@@ -317,6 +703,15 @@ class UsersCompanion extends UpdateCompanion<User> {
   final Value<int> id;
   final Value<String> displayName;
   final Value<String> email;
+  final Value<String> passwordHash;
+  final Value<bool> onboardingCompleted;
+  final Value<AppCurrency> defaultCurrency;
+  final Value<String> themeMode;
+  final Value<String> accentColorHex;
+  final Value<String> safeToSpendColorMode;
+  final Value<String?> customSafeToSpendColorHex;
+  final Value<bool> hideAmounts;
+  final Value<bool> notificationsEnabled;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isActive;
@@ -324,6 +719,15 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.id = const Value.absent(),
     this.displayName = const Value.absent(),
     this.email = const Value.absent(),
+    this.passwordHash = const Value.absent(),
+    this.onboardingCompleted = const Value.absent(),
+    this.defaultCurrency = const Value.absent(),
+    this.themeMode = const Value.absent(),
+    this.accentColorHex = const Value.absent(),
+    this.safeToSpendColorMode = const Value.absent(),
+    this.customSafeToSpendColorHex = const Value.absent(),
+    this.hideAmounts = const Value.absent(),
+    this.notificationsEnabled = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isActive = const Value.absent(),
@@ -332,6 +736,15 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.id = const Value.absent(),
     required String displayName,
     required String email,
+    this.passwordHash = const Value.absent(),
+    this.onboardingCompleted = const Value.absent(),
+    this.defaultCurrency = const Value.absent(),
+    this.themeMode = const Value.absent(),
+    this.accentColorHex = const Value.absent(),
+    this.safeToSpendColorMode = const Value.absent(),
+    this.customSafeToSpendColorHex = const Value.absent(),
+    this.hideAmounts = const Value.absent(),
+    this.notificationsEnabled = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isActive = const Value.absent(),
@@ -341,6 +754,15 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<int>? id,
     Expression<String>? displayName,
     Expression<String>? email,
+    Expression<String>? passwordHash,
+    Expression<bool>? onboardingCompleted,
+    Expression<String>? defaultCurrency,
+    Expression<String>? themeMode,
+    Expression<String>? accentColorHex,
+    Expression<String>? safeToSpendColorMode,
+    Expression<String>? customSafeToSpendColorHex,
+    Expression<bool>? hideAmounts,
+    Expression<bool>? notificationsEnabled,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isActive,
@@ -349,6 +771,19 @@ class UsersCompanion extends UpdateCompanion<User> {
       if (id != null) 'id': id,
       if (displayName != null) 'display_name': displayName,
       if (email != null) 'email': email,
+      if (passwordHash != null) 'password_hash': passwordHash,
+      if (onboardingCompleted != null)
+        'onboarding_completed': onboardingCompleted,
+      if (defaultCurrency != null) 'default_currency': defaultCurrency,
+      if (themeMode != null) 'theme_mode': themeMode,
+      if (accentColorHex != null) 'accent_color_hex': accentColorHex,
+      if (safeToSpendColorMode != null)
+        'safe_to_spend_color_mode': safeToSpendColorMode,
+      if (customSafeToSpendColorHex != null)
+        'custom_safe_to_spend_color_hex': customSafeToSpendColorHex,
+      if (hideAmounts != null) 'hide_amounts': hideAmounts,
+      if (notificationsEnabled != null)
+        'notifications_enabled': notificationsEnabled,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isActive != null) 'is_active': isActive,
@@ -359,6 +794,15 @@ class UsersCompanion extends UpdateCompanion<User> {
     Value<int>? id,
     Value<String>? displayName,
     Value<String>? email,
+    Value<String>? passwordHash,
+    Value<bool>? onboardingCompleted,
+    Value<AppCurrency>? defaultCurrency,
+    Value<String>? themeMode,
+    Value<String>? accentColorHex,
+    Value<String>? safeToSpendColorMode,
+    Value<String?>? customSafeToSpendColorHex,
+    Value<bool>? hideAmounts,
+    Value<bool>? notificationsEnabled,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<bool>? isActive,
@@ -367,6 +811,16 @@ class UsersCompanion extends UpdateCompanion<User> {
       id: id ?? this.id,
       displayName: displayName ?? this.displayName,
       email: email ?? this.email,
+      passwordHash: passwordHash ?? this.passwordHash,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+      themeMode: themeMode ?? this.themeMode,
+      accentColorHex: accentColorHex ?? this.accentColorHex,
+      safeToSpendColorMode: safeToSpendColorMode ?? this.safeToSpendColorMode,
+      customSafeToSpendColorHex:
+          customSafeToSpendColorHex ?? this.customSafeToSpendColorHex,
+      hideAmounts: hideAmounts ?? this.hideAmounts,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isActive: isActive ?? this.isActive,
@@ -384,6 +838,39 @@ class UsersCompanion extends UpdateCompanion<User> {
     }
     if (email.present) {
       map['email'] = Variable<String>(email.value);
+    }
+    if (passwordHash.present) {
+      map['password_hash'] = Variable<String>(passwordHash.value);
+    }
+    if (onboardingCompleted.present) {
+      map['onboarding_completed'] = Variable<bool>(onboardingCompleted.value);
+    }
+    if (defaultCurrency.present) {
+      map['default_currency'] = Variable<String>(
+        $UsersTable.$converterdefaultCurrency.toSql(defaultCurrency.value),
+      );
+    }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
+    if (accentColorHex.present) {
+      map['accent_color_hex'] = Variable<String>(accentColorHex.value);
+    }
+    if (safeToSpendColorMode.present) {
+      map['safe_to_spend_color_mode'] = Variable<String>(
+        safeToSpendColorMode.value,
+      );
+    }
+    if (customSafeToSpendColorHex.present) {
+      map['custom_safe_to_spend_color_hex'] = Variable<String>(
+        customSafeToSpendColorHex.value,
+      );
+    }
+    if (hideAmounts.present) {
+      map['hide_amounts'] = Variable<bool>(hideAmounts.value);
+    }
+    if (notificationsEnabled.present) {
+      map['notifications_enabled'] = Variable<bool>(notificationsEnabled.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -403,6 +890,15 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('email: $email, ')
+          ..write('passwordHash: $passwordHash, ')
+          ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('defaultCurrency: $defaultCurrency, ')
+          ..write('themeMode: $themeMode, ')
+          ..write('accentColorHex: $accentColorHex, ')
+          ..write('safeToSpendColorMode: $safeToSpendColorMode, ')
+          ..write('customSafeToSpendColorHex: $customSafeToSpendColorHex, ')
+          ..write('hideAmounts: $hideAmounts, ')
+          ..write('notificationsEnabled: $notificationsEnabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isActive: $isActive')
@@ -620,6 +1116,7 @@ class $CategoriesTable extends Categories
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
     {userId, name, type, currency},
+    {id, userId},
   ];
   @override
   Category map(Map<String, dynamic> data, {String? tablePrefix}) {
@@ -2508,6 +3005,10 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {id, userId},
+  ];
+  @override
   Debt map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Debt(
@@ -3614,6 +4115,15 @@ typedef $$UsersTableCreateCompanionBuilder =
       Value<int> id,
       required String displayName,
       required String email,
+      Value<String> passwordHash,
+      Value<bool> onboardingCompleted,
+      Value<AppCurrency> defaultCurrency,
+      Value<String> themeMode,
+      Value<String> accentColorHex,
+      Value<String> safeToSpendColorMode,
+      Value<String?> customSafeToSpendColorHex,
+      Value<bool> hideAmounts,
+      Value<bool> notificationsEnabled,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<bool> isActive,
@@ -3623,6 +4133,15 @@ typedef $$UsersTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> displayName,
       Value<String> email,
+      Value<String> passwordHash,
+      Value<bool> onboardingCompleted,
+      Value<AppCurrency> defaultCurrency,
+      Value<String> themeMode,
+      Value<String> accentColorHex,
+      Value<String> safeToSpendColorMode,
+      Value<String?> customSafeToSpendColorHex,
+      Value<bool> hideAmounts,
+      Value<bool> notificationsEnabled,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<bool> isActive,
@@ -3745,6 +4264,52 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<String> get email => $composableBuilder(
     column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get passwordHash => $composableBuilder(
+    column: $table.passwordHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get onboardingCompleted => $composableBuilder(
+    column: $table.onboardingCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AppCurrency, AppCurrency, String>
+  get defaultCurrency => $composableBuilder(
+    column: $table.defaultCurrency,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accentColorHex => $composableBuilder(
+    column: $table.accentColorHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get safeToSpendColorMode => $composableBuilder(
+    column: $table.safeToSpendColorMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customSafeToSpendColorHex => $composableBuilder(
+    column: $table.customSafeToSpendColorHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hideAmounts => $composableBuilder(
+    column: $table.hideAmounts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get notificationsEnabled => $composableBuilder(
+    column: $table.notificationsEnabled,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3913,6 +4478,51 @@ class $$UsersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get passwordHash => $composableBuilder(
+    column: $table.passwordHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get onboardingCompleted => $composableBuilder(
+    column: $table.onboardingCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get defaultCurrency => $composableBuilder(
+    column: $table.defaultCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accentColorHex => $composableBuilder(
+    column: $table.accentColorHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get safeToSpendColorMode => $composableBuilder(
+    column: $table.safeToSpendColorMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customSafeToSpendColorHex => $composableBuilder(
+    column: $table.customSafeToSpendColorHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hideAmounts => $composableBuilder(
+    column: $table.hideAmounts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get notificationsEnabled => $composableBuilder(
+    column: $table.notificationsEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3948,6 +4558,50 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<String> get email =>
       $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get passwordHash => $composableBuilder(
+    column: $table.passwordHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get onboardingCompleted => $composableBuilder(
+    column: $table.onboardingCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<AppCurrency, String> get defaultCurrency =>
+      $composableBuilder(
+        column: $table.defaultCurrency,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get themeMode =>
+      $composableBuilder(column: $table.themeMode, builder: (column) => column);
+
+  GeneratedColumn<String> get accentColorHex => $composableBuilder(
+    column: $table.accentColorHex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get safeToSpendColorMode => $composableBuilder(
+    column: $table.safeToSpendColorMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customSafeToSpendColorHex => $composableBuilder(
+    column: $table.customSafeToSpendColorHex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hideAmounts => $composableBuilder(
+    column: $table.hideAmounts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get notificationsEnabled => $composableBuilder(
+    column: $table.notificationsEnabled,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4121,6 +4775,15 @@ class $$UsersTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
                 Value<String> email = const Value.absent(),
+                Value<String> passwordHash = const Value.absent(),
+                Value<bool> onboardingCompleted = const Value.absent(),
+                Value<AppCurrency> defaultCurrency = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
+                Value<String> accentColorHex = const Value.absent(),
+                Value<String> safeToSpendColorMode = const Value.absent(),
+                Value<String?> customSafeToSpendColorHex = const Value.absent(),
+                Value<bool> hideAmounts = const Value.absent(),
+                Value<bool> notificationsEnabled = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
@@ -4128,6 +4791,15 @@ class $$UsersTableTableManager
                 id: id,
                 displayName: displayName,
                 email: email,
+                passwordHash: passwordHash,
+                onboardingCompleted: onboardingCompleted,
+                defaultCurrency: defaultCurrency,
+                themeMode: themeMode,
+                accentColorHex: accentColorHex,
+                safeToSpendColorMode: safeToSpendColorMode,
+                customSafeToSpendColorHex: customSafeToSpendColorHex,
+                hideAmounts: hideAmounts,
+                notificationsEnabled: notificationsEnabled,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 isActive: isActive,
@@ -4137,6 +4809,15 @@ class $$UsersTableTableManager
                 Value<int> id = const Value.absent(),
                 required String displayName,
                 required String email,
+                Value<String> passwordHash = const Value.absent(),
+                Value<bool> onboardingCompleted = const Value.absent(),
+                Value<AppCurrency> defaultCurrency = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
+                Value<String> accentColorHex = const Value.absent(),
+                Value<String> safeToSpendColorMode = const Value.absent(),
+                Value<String?> customSafeToSpendColorHex = const Value.absent(),
+                Value<bool> hideAmounts = const Value.absent(),
+                Value<bool> notificationsEnabled = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
@@ -4144,6 +4825,15 @@ class $$UsersTableTableManager
                 id: id,
                 displayName: displayName,
                 email: email,
+                passwordHash: passwordHash,
+                onboardingCompleted: onboardingCompleted,
+                defaultCurrency: defaultCurrency,
+                themeMode: themeMode,
+                accentColorHex: accentColorHex,
+                safeToSpendColorMode: safeToSpendColorMode,
+                customSafeToSpendColorHex: customSafeToSpendColorHex,
+                hideAmounts: hideAmounts,
+                notificationsEnabled: notificationsEnabled,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 isActive: isActive,

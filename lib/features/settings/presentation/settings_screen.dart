@@ -3,19 +3,25 @@ import 'package:flutter/material.dart';
 import '../../../app/app_preferences.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/appearance_settings.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialogs.dart';
 import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../auth/models/auth_controller.dart';
+import 'widgets/accent_color_picker_sheet.dart';
+import 'widgets/theme_preview_cards.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.preferences,
+    this.auth,
     this.onLogout,
   });
 
   final AppPreferencesController preferences;
+  final AuthController? auth;
   final VoidCallback? onLogout;
 
   String _initials(String name) {
@@ -81,6 +87,55 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _openSwitchProfileSheet(BuildContext context) async {
+    final authController = auth;
+    if (authController == null) return;
+    final profiles = await authController.listLocalProfiles();
+    if (!context.mounted) return;
+
+    await AppBottomSheet.show<void>(
+      context,
+      title: 'Switch Local Profile',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final profile in profiles) ...[
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: context.appColors.accentSoft,
+                child: Text(
+                  _initials(profile.displayName),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: context.appColors.primaryAccent,
+                  ),
+                ),
+              ),
+              title: Text(profile.displayName),
+              subtitle: Text(profile.email),
+              trailing: profile.id == authController.activeUserId
+                  ? Icon(
+                      Icons.check_circle_outline,
+                      color: context.appColors.primaryAccent,
+                    )
+                  : null,
+              onTap: () async {
+                Navigator.of(context).pop();
+                if (profile.id != authController.activeUserId) {
+                  await authController.switchProfile(
+                    targetUserId: profile.id,
+                    preferences: preferences,
+                  );
+                }
+              },
+            ),
+            const Divider(height: 1),
+          ],
+        ],
       ),
     );
   }
@@ -230,9 +285,41 @@ class SettingsScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: AppSpacing.xs),
-                            _ThemeModeSelector(
-                              selected: preferences.themeMode,
-                              onChanged: preferences.setThemeMode,
+                            ThemePreviewCards(
+                              selected: preferences.appThemeMode,
+                              accentColor: preferences.appearance.accentColor,
+                              onChanged: preferences.setAppThemeMode,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Divider(color: colors.border, height: 1),
+                            const SizedBox(height: AppSpacing.md),
+                            AccentColorSection(
+                              selectedHex:
+                                  preferences.appearance.accentColorHex,
+                              onSelected: (hex) {
+                                preferences.setAccentColorHex(hex);
+                                AppNotifications.showSuccess(
+                                  context,
+                                  'Accent color updated to $hex',
+                                );
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Divider(color: colors.border, height: 1),
+                            const SizedBox(height: AppSpacing.md),
+                            _SafeToSpendColorSection(
+                              appearance: preferences.appearance,
+                              onModeChanged:
+                                  preferences.setSafeToSpendColorMode,
+                              onCustomHexChanged: (hex) {
+                                preferences.setCustomSafeToSpendColorHex(hex);
+                                AppNotifications.showSuccess(
+                                  context,
+                                  hex == null
+                                      ? 'Custom card color reset to Lime'
+                                      : 'Card color updated to $hex',
+                                );
+                              },
                             ),
                             const SizedBox(height: AppSpacing.md),
                             Divider(color: colors.border, height: 1),
@@ -375,6 +462,14 @@ class SettingsScreen extends StatelessWidget {
                       // Account Section
                       Text('Account', style: textTheme.titleLarge),
                       const SizedBox(height: AppSpacing.sm),
+                      if (auth != null) ...[
+                        AppSecondaryButton(
+                          label: 'Switch Local Profile',
+                          icon: Icons.switch_account_outlined,
+                          onPressed: () => _openSwitchProfileSheet(context),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
                       AppSecondaryButton(
                         label: 'Sign Out',
                         icon: Icons.logout_outlined,
@@ -432,69 +527,91 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-class _ThemeModeSelector extends StatelessWidget {
-  const _ThemeModeSelector({
-    required this.selected,
-    required this.onChanged,
+class _SafeToSpendColorSection extends StatelessWidget {
+  const _SafeToSpendColorSection({
+    required this.appearance,
+    required this.onModeChanged,
+    required this.onCustomHexChanged,
   });
 
-  final ThemeMode selected;
-  final ValueChanged<ThemeMode> onChanged;
+  final AppearanceSettings appearance;
+  final ValueChanged<SafeToSpendColorMode> onModeChanged;
+  final ValueChanged<String?> onCustomHexChanged;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final options = const [
-      (ThemeMode.light, 'Light', Icons.light_mode_outlined),
-      (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
-      (ThemeMode.system, 'System', Icons.brightness_auto_outlined),
+    final textTheme = Theme.of(context).textTheme;
+    final resolved = appearance.resolvedSafeToSpendColor;
+    final resolvedHex = AppColorUtils.toHex(resolved);
+
+    const options = [
+      (SafeToSpendColorMode.followAppColor, 'Follow App Color'),
+      (SafeToSpendColorMode.originalLime, 'Original Lime'),
+      (SafeToSpendColorMode.custom, 'Custom Card Color'),
     ];
 
-    return Container(
-      height: AppSizes.minTouchTarget,
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      decoration: BoxDecoration(
-        color: colors.secondarySurface,
-        borderRadius: BorderRadius.circular(AppRadii.input),
-        border: Border.all(color: colors.border),
-      ),
-      child: Row(
-        children: options.map((opt) {
-          final isSelected = opt.$1 == selected;
-          return Expanded(
-            child: InkWell(
-              onTap: () => onChanged(opt.$1),
-              borderRadius: BorderRadius.circular(AppRadii.chip),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected ? colors.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadii.chip),
-                  border: isSelected ? Border.all(color: colors.border) : null,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Safe to Spend Card Color',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colors.primaryText,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    resolvedHex,
+                    style: textTheme.labelSmall,
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: resolved,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.border),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final opt in options) ...[
+          InkWell(
+            onTap: () => onModeChanged(opt.$1),
+            borderRadius: BorderRadius.circular(AppRadii.chip),
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      opt.$3,
-                      size: 15,
-                      color: isSelected
-                          ? colors.primaryText
+                      appearance.safeToSpendColorMode == opt.$1
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 18,
+                      color: appearance.safeToSpendColorMode == opt.$1
+                          ? colors.primaryAccent
                           : colors.secondaryText,
                     ),
-                    const SizedBox(width: 4),
-                    Flexible(
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
                       child: Text(
                         opt.$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: isSelected
-                              ? colors.primaryText
-                              : colors.secondaryText,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colors.primaryText,
                         ),
                       ),
                     ),
@@ -502,9 +619,40 @@ class _ThemeModeSelector extends StatelessWidget {
                 ),
               ),
             ),
-          );
-        }).toList(),
-      ),
+          ),
+        ],
+        if (appearance.safeToSpendColorMode == SafeToSpendColorMode.custom) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: AppSecondaryButton(
+                  label: 'Pick Card Color',
+                  icon: Icons.colorize_outlined,
+                  onPressed: () async {
+                    final chosen = await AccentColorPickerSheet.show(
+                      context,
+                      title: 'Custom Card Color',
+                      initialHex: appearance.customSafeToSpendColorHex ??
+                          AppColorUtils.defaultLimeHex,
+                    );
+                    if (chosen != null) {
+                      onCustomHexChanged(chosen);
+                    }
+                  },
+                ),
+              ),
+              if (appearance.customSafeToSpendColorHex != null) ...[
+                const SizedBox(width: AppSpacing.xs),
+                TextButton(
+                  onPressed: () => onCustomHexChanged(null),
+                  child: const Text('Reset'),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

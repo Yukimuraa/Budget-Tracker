@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'app_database.dart';
+import 'database_connection_stub.dart'
+    if (dart.library.io) 'database_connection_native.dart'
+    if (dart.library.js_interop) 'database_connection_web.dart'
+    as platform_db;
 
 class DatabaseInitializationException implements Exception {
   DatabaseInitializationException(this.message, [this.cause]);
@@ -18,11 +17,12 @@ class DatabaseInitializationException implements Exception {
       'DatabaseInitializationException: $message${cause != null ? ' ($cause)' : ''}';
 }
 
-/// Centralized database connection and singleton provider.
+/// Centralized cross-platform database connection and singleton provider.
 ///
-/// Uses application-private storage (`getApplicationSupportDirectory`) rather
-/// than temporary cache directories, enforces SQLite foreign keys, and
-/// supports clean disposal for automated tests.
+/// - On Android / iOS / Desktop: uses `NativeDatabase.createInBackground` in
+///   application-private storage (`getApplicationSupportDirectory`).
+/// - On Flutter Web (Chrome): uses `WasmDatabase.open` with `sqlite3.wasm` and
+///   `drift_worker.dart.js` backed by persistent browser storage.
 abstract final class DatabaseConnection {
   static const String databaseFileName = 'budget_tracker.sqlite';
 
@@ -32,7 +32,7 @@ abstract final class DatabaseConnection {
   static Future<AppDatabase> instance() async {
     if (_instance != null) return _instance!;
     try {
-      final executor = await _openPersistentExecutor();
+      final executor = await platform_db.openPersistentExecutor(databaseFileName);
       final db = AppDatabase(executor);
       // Verify the connection opens and foreign keys are active.
       await db.customSelect('SELECT 1').getSingle();
@@ -44,6 +44,11 @@ abstract final class DatabaseConnection {
         error,
       );
     }
+  }
+
+  /// Opens an in-memory database using the active platform's SQLite driver.
+  static AppDatabase openInMemory() {
+    return AppDatabase(platform_db.openInMemoryExecutor());
   }
 
   /// Opens an isolated database instance (used in tests or custom executors).
@@ -58,19 +63,5 @@ abstract final class DatabaseConnection {
     if (db != null) {
       await db.close();
     }
-  }
-
-  static Future<QueryExecutor> _openPersistentExecutor() async {
-    final Directory supportDir = await getApplicationSupportDirectory();
-    if (!supportDir.existsSync()) {
-      supportDir.createSync(recursive: true);
-    }
-    final file = File(p.join(supportDir.path, databaseFileName));
-    return NativeDatabase.createInBackground(
-      file,
-      setup: (rawDb) {
-        rawDb.execute('PRAGMA foreign_keys = ON;');
-      },
-    );
   }
 }

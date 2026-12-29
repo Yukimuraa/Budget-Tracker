@@ -37,7 +37,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _next() {
+  Future<void> _next() async {
     if (_step == 0) {
       if (!(_profileFormKey.currentState?.validate() ?? false)) return;
       widget.preferences.updateProfile(
@@ -48,7 +48,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_step < _totalSteps - 1) {
       setState(() => _step++);
     } else {
-      widget.auth.completeOnboarding();
+      await widget.auth.completeOnboarding(widget.preferences);
     }
   }
 

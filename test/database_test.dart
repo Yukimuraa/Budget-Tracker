@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show QueryExecutorUser, Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -28,9 +28,9 @@ void main() {
     await db.close();
   });
 
-  test('Database initializes with schemaVersion 1 and foreign keys enabled',
+  test('Database initializes with schemaVersion 3 and foreign keys enabled',
       () async {
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 3);
 
     final fkRow = await db.customSelect('PRAGMA foreign_keys;').getSingle();
     expect(fkRow.data.values.first, 1);
@@ -291,4 +291,294 @@ void main() {
     expect(loaded.email, 'persist@example.com');
     await db2.close();
   });
+
+  test('Cross-user category and debt references are rejected by repository and SQLite FKs',
+      () async {
+    final userA = await repo.createUser(
+      displayName: 'User A',
+      email: 'usera@example.com',
+    );
+    final userB = await repo.createUser(
+      displayName: 'User B',
+      email: 'userb@example.com',
+    );
+
+    final catB = await repo.createCategory(
+      userId: userB,
+      name: 'B Groceries',
+      type: EntryKind.expense,
+      currency: AppCurrency.php,
+      icon: 'shopping_bag_outlined',
+      color: 0xFF718675,
+    );
+    final debtB = await repo.createDebt(
+      userId: userB,
+      name: 'B Loan',
+      debtType: DbDebtType.loan,
+      currency: AppCurrency.php,
+      originalAmountMinorUnits: 50000,
+      paymentArrangement: DbPaymentArrangement.flexible,
+    );
+
+    // Repository-level ownership checks
+    await expectLater(
+      repo.insertTransaction(
+        userId: userA,
+        categoryId: catB,
+        type: EntryKind.expense,
+        amountMinorUnits: 1000,
+        currency: AppCurrency.php,
+        description: 'Cross-user attempt',
+        transactionDate: DateTime(2026, 12, 28),
+      ),
+      throwsA(isA<OwnershipViolationException>()),
+    );
+    await expectLater(
+      repo.insertBudget(
+        userId: userA,
+        categoryId: catB,
+        currency: AppCurrency.php,
+        allocatedAmountMinorUnits: 5000,
+        month: 12,
+        year: 2026,
+      ),
+      throwsA(isA<OwnershipViolationException>()),
+    );
+    await expectLater(
+      repo.recordDebtPayment(
+        userId: userA,
+        debtId: debtB,
+        amountMinorUnits: 1000,
+        paymentDate: DateTime(2026, 12, 28),
+      ),
+      throwsA(isA<OwnershipViolationException>()),
+    );
+
+    // Raw SQLite composite FK enforcement (bypassing repository)
+    await expectLater(
+      db.customInsert(
+        'INSERT INTO transactions (user_id, category_id, type, amount, currency, description, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        variables: [
+          Variable.withInt(userA),
+          Variable.withInt(catB),
+          Variable.withString('expense'),
+          Variable.withInt(1000),
+          Variable.withString('PHP'),
+          Variable.withString('Raw SQL cross-user'),
+          Variable.withInt(1798416000),
+        ],
+      ),
+      throwsA(isA<SqliteException>()),
+    );
+    await expectLater(
+      db.customInsert(
+        'INSERT INTO budgets (user_id, category_id, currency, allocated_amount, month, year) VALUES (?, ?, ?, ?, ?, ?)',
+        variables: [
+          Variable.withInt(userA),
+          Variable.withInt(catB),
+          Variable.withString('PHP'),
+          Variable.withInt(10000),
+          Variable.withInt(12),
+          Variable.withInt(2026),
+        ],
+      ),
+      throwsA(isA<SqliteException>()),
+    );
+    await expectLater(
+      db.customInsert(
+        'INSERT INTO debt_payments (user_id, debt_id, amount, payment_date) VALUES (?, ?, ?, ?)',
+        variables: [
+          Variable.withInt(userA),
+          Variable.withInt(debtB),
+          Variable.withInt(1000),
+          Variable.withInt(1798416000),
+        ],
+      ),
+      throwsA(isA<SqliteException>()),
+    );
+
+    // User A sees none of User B's records
+    expect(
+      await repo.getCategories(userId: userA, currency: AppCurrency.php),
+      isEmpty,
+    );
+    expect(
+      await repo.getTransactions(userId: userA, currency: AppCurrency.php),
+      isEmpty,
+    );
+    expect(
+      await repo.getBudgets(
+        userId: userA,
+        currency: AppCurrency.php,
+        month: 12,
+        year: 2026,
+      ),
+      isEmpty,
+    );
+    expect(
+      await repo.getDebts(userId: userA, currency: AppCurrency.php),
+      isEmpty,
+    );
+    expect(
+      await repo.getDebtPayments(userId: userA, debtId: debtB),
+      isEmpty,
+    );
+  });
+
+  test('Non-destructive v1 to v2 migration preserves existing records and enforces composite FKs',
+      () async {
+    final tempDir = Directory.systemTemp.createTempSync('budget_v1_mig_');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    final dbFile = File(p.join(tempDir.path, 'v1.sqlite'));
+
+    // Create a genuine v1 schema with data using raw NativeDatabase
+    final v1Executor = NativeDatabase(
+      dbFile,
+      setup: (raw) {
+        raw.execute('PRAGMA user_version = 1;');
+        raw.execute('''
+      CREATE TABLE users (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        display_name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        created_at INTEGER NOT NULL DEFAULT 1700000000,
+        updated_at INTEGER NOT NULL DEFAULT 1700000000,
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+      CREATE TABLE categories (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        currency TEXT NOT NULL,
+        icon TEXT NOT NULL,
+        color INTEGER NOT NULL,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL DEFAULT 1700000000,
+        updated_at INTEGER NOT NULL DEFAULT 1700000000,
+        UNIQUE (user_id, name, type, currency)
+      );
+      CREATE TABLE transactions (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+        type TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        currency TEXT NOT NULL,
+        description TEXT NOT NULL,
+        transaction_date INTEGER NOT NULL,
+        receipt_path TEXT NULL,
+        created_at INTEGER NOT NULL DEFAULT 1700000000,
+        updated_at INTEGER NOT NULL DEFAULT 1700000000
+      );
+      CREATE TABLE budgets (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE CASCADE,
+        currency TEXT NOT NULL,
+        allocated_amount INTEGER NOT NULL,
+        month INTEGER NOT NULL,
+        year INTEGER NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT 1700000000,
+        updated_at INTEGER NOT NULL DEFAULT 1700000000,
+        UNIQUE (user_id, category_id, currency, month, year)
+      );
+      CREATE TABLE debts (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        debt_type TEXT NOT NULL,
+        currency TEXT NOT NULL,
+        original_amount INTEGER NOT NULL,
+        remaining_balance INTEGER NOT NULL,
+        interest_rate REAL NULL,
+        due_date INTEGER NULL,
+        payment_arrangement TEXT NOT NULL,
+        notes TEXT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at INTEGER NOT NULL DEFAULT 1700000000,
+        updated_at INTEGER NOT NULL DEFAULT 1700000000
+      );
+      CREATE TABLE debt_payments (
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        debt_id INTEGER NOT NULL REFERENCES debts (id) ON DELETE CASCADE,
+        amount INTEGER NOT NULL,
+        payment_date INTEGER NOT NULL,
+        notes TEXT NULL,
+        created_at INTEGER NOT NULL DEFAULT 1700000000
+      );
+    ''');
+        raw.execute(
+          "INSERT INTO users (id, display_name, email) VALUES (1, 'Legacy User', 'legacy@example.com');",
+        );
+        raw.execute(
+          "INSERT INTO users (id, display_name, email) VALUES (2, 'Other User', 'other@example.com');",
+        );
+        raw.execute(
+          "INSERT INTO categories (id, user_id, name, type, currency, icon, color) VALUES (1, 1, 'Food', 'expense', 'PHP', 'restaurant', 1);",
+        );
+        raw.execute(
+          "INSERT INTO transactions (id, user_id, category_id, type, amount, currency, description, transaction_date) VALUES (1, 1, 1, 'expense', 25000, 'PHP', 'Legacy lunch', 1700000000);",
+        );
+        raw.execute(
+          "INSERT INTO budgets (id, user_id, category_id, currency, allocated_amount, month, year) VALUES (1, 1, 1, 'PHP', 100000, 12, 2026);",
+        );
+        raw.execute(
+          "INSERT INTO debts (id, user_id, name, debt_type, currency, original_amount, remaining_balance, payment_arrangement) VALUES (1, 1, 'Legacy Loan', 'loan', 'PHP', 50000, 40000, 'flexible');",
+        );
+        raw.execute(
+          "INSERT INTO debt_payments (id, user_id, debt_id, amount, payment_date) VALUES (1, 1, 1, 10000, 1700000000);",
+        );
+      },
+    );
+    await v1Executor.ensureOpen(_NoopExecutorUser());
+    await v1Executor.close();
+
+    // Open with AppDatabase (v2)
+    final migratedDb =
+        DatabaseConnection.openWithExecutor(NativeDatabase(dbFile));
+    final migratedRepo = BudgetTrackerRepository(migratedDb);
+
+    final legacyUser = await migratedRepo.getUserById(1);
+    expect(legacyUser, isNotNull);
+    expect(legacyUser!.displayName, 'Legacy User');
+    expect(legacyUser.accentColorHex, '#D9F24B');
+    expect(legacyUser.safeToSpendColorMode, 'follow_app_color');
+    expect(legacyUser.customSafeToSpendColorHex, isNull);
+
+    final txs = await migratedRepo.getTransactions(
+      userId: 1,
+      currency: AppCurrency.php,
+    );
+    expect(txs.length, 1);
+    expect(txs.single.description, 'Legacy lunch');
+
+    final payments = await migratedRepo.getDebtPayments(userId: 1, debtId: 1);
+    expect(payments.length, 1);
+    expect(payments.single.amount, 10000);
+
+    // Composite FK rejects User 2 referencing User 1's category after migration
+    await expectLater(
+      migratedDb.customInsert(
+        'INSERT INTO transactions (user_id, category_id, type, amount, currency, description, transaction_date) VALUES (2, 1, \'expense\', 500, \'PHP\', \'Bad\', 1700000000)',
+      ),
+      throwsA(isA<SqliteException>()),
+    );
+
+    await migratedDb.close();
+  });
+}
+
+class _NoopExecutorUser extends QueryExecutorUser {
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Future<void> beforeOpen(
+    dynamic executor,
+    dynamic details,
+  ) async {}
 }

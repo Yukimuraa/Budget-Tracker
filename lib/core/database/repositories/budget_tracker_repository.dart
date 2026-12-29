@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../theme/appearance_settings.dart';
 import '../../utils/currency_formatter.dart';
 import '../app_database.dart';
 import '../converters/db_converters.dart';
@@ -12,10 +13,18 @@ class DebtPaymentValidationException implements Exception {
   String toString() => 'DebtPaymentValidationException: $message';
 }
 
+class OwnershipViolationException implements Exception {
+  OwnershipViolationException(this.message);
+  final String message;
+
+  @override
+  String toString() => 'OwnershipViolationException: $message';
+}
+
 /// User- and currency-scoped repository for Phase 1 local-first persistence.
 ///
 /// Enforces:
-/// - Explicit `userId` scoping on every financial record.
+/// - Explicit `userId` scoping and ownership verification on every operation.
 /// - Strict PHP/USD separation (queries always filter by [AppCurrency]).
 /// - Integer minor units (centavos/cents) for all amounts.
 /// - Atomic debt payment insertion + remaining balance update.
@@ -24,15 +33,43 @@ class BudgetTrackerRepository {
 
   final AppDatabase _db;
 
+  // ---------------------------------------------------------------------------
+  // Users & Local Profiles
+  // ---------------------------------------------------------------------------
+
   Future<int> createUser({
     required String displayName,
     required String email,
+    String passwordHash = '',
+    bool onboardingCompleted = false,
+    AppCurrency defaultCurrency = AppCurrency.php,
+    String themeMode = 'light',
+    String accentColorHex = AppColorUtils.defaultLimeHex,
+    String safeToSpendColorMode = 'follow_app_color',
+    String? customSafeToSpendColorHex,
+    bool hideAmounts = false,
+    bool notificationsEnabled = true,
     bool isActive = true,
   }) {
+    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedAccent = AppColorUtils.normalizeHex(accentColorHex);
+    final normalizedCustomCard = customSafeToSpendColorHex != null &&
+            AppColorUtils.isValidHex(customSafeToSpendColorHex)
+        ? AppColorUtils.normalizeHex(customSafeToSpendColorHex)
+        : null;
     return _db.into(_db.users).insert(
           UsersCompanion.insert(
-            displayName: displayName,
-            email: email,
+            displayName: displayName.trim(),
+            email: normalizedEmail,
+            passwordHash: Value(passwordHash),
+            onboardingCompleted: Value(onboardingCompleted),
+            defaultCurrency: Value(defaultCurrency),
+            themeMode: Value(themeMode),
+            accentColorHex: Value(normalizedAccent),
+            safeToSpendColorMode: Value(safeToSpendColorMode),
+            customSafeToSpendColorHex: Value(normalizedCustomCard),
+            hideAmounts: Value(hideAmounts),
+            notificationsEnabled: Value(notificationsEnabled),
             isActive: Value(isActive),
           ),
         );
@@ -42,6 +79,90 @@ class BudgetTrackerRepository {
     return (_db.select(_db.users)..where((u) => u.id.equals(userId)))
         .getSingleOrNull();
   }
+
+  Future<User?> getUserByEmail(String email) {
+    final normalized = email.trim().toLowerCase();
+    return (_db.select(_db.users)..where((u) => u.email.equals(normalized)))
+        .getSingleOrNull();
+  }
+
+  Future<List<User>> getActiveUsers() {
+    return (_db.select(_db.users)
+          ..where((u) => u.isActive.equals(true))
+          ..orderBy([(u) => OrderingTerm.asc(u.displayName)]))
+        .get();
+  }
+
+  Future<void> updateUserProfile({
+    required int userId,
+    required String displayName,
+    required String email,
+  }) {
+    return (_db.update(_db.users)..where((u) => u.id.equals(userId))).write(
+      UsersCompanion(
+        displayName: Value(displayName.trim()),
+        email: Value(email.trim().toLowerCase()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> updateUserPreferences({
+    required int userId,
+    String? displayName,
+    AppCurrency? defaultCurrency,
+    String? themeMode,
+    String? accentColorHex,
+    String? safeToSpendColorMode,
+    String? customSafeToSpendColorHex,
+    bool clearCustomSafeToSpendColor = false,
+    bool? hideAmounts,
+    bool? notificationsEnabled,
+    bool? onboardingCompleted,
+  }) {
+    final normalizedAccent = accentColorHex != null
+        ? AppColorUtils.normalizeHex(accentColorHex)
+        : null;
+    final Value<String?> customCardValue = clearCustomSafeToSpendColor
+        ? const Value(null)
+        : (customSafeToSpendColorHex != null &&
+                AppColorUtils.isValidHex(customSafeToSpendColorHex)
+            ? Value(AppColorUtils.normalizeHex(customSafeToSpendColorHex))
+            : const Value.absent());
+
+    return (_db.update(_db.users)..where((u) => u.id.equals(userId))).write(
+      UsersCompanion(
+        displayName: displayName != null
+            ? Value(displayName.trim())
+            : const Value.absent(),
+        defaultCurrency: defaultCurrency != null
+            ? Value(defaultCurrency)
+            : const Value.absent(),
+        themeMode:
+            themeMode != null ? Value(themeMode) : const Value.absent(),
+        accentColorHex: normalizedAccent != null
+            ? Value(normalizedAccent)
+            : const Value.absent(),
+        safeToSpendColorMode: safeToSpendColorMode != null
+            ? Value(safeToSpendColorMode)
+            : const Value.absent(),
+        customSafeToSpendColorHex: customCardValue,
+        hideAmounts:
+            hideAmounts != null ? Value(hideAmounts) : const Value.absent(),
+        notificationsEnabled: notificationsEnabled != null
+            ? Value(notificationsEnabled)
+            : const Value.absent(),
+        onboardingCompleted: onboardingCompleted != null
+            ? Value(onboardingCompleted)
+            : const Value.absent(),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Categories (user-scoped)
+  // ---------------------------------------------------------------------------
 
   Future<int> createCategory({
     required int userId,
@@ -78,6 +199,24 @@ class BudgetTrackerRepository {
     return query.get();
   }
 
+  Future<void> _assertCategoryOwnedByUser({
+    required int userId,
+    required int categoryId,
+  }) async {
+    final cat = await (_db.select(_db.categories)
+          ..where((c) => c.id.equals(categoryId) & c.userId.equals(userId)))
+        .getSingleOrNull();
+    if (cat == null) {
+      throw OwnershipViolationException(
+        'Category $categoryId does not belong to user $userId.',
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Transactions (user- & currency-scoped)
+  // ---------------------------------------------------------------------------
+
   Future<int> insertTransaction({
     required int userId,
     required int categoryId,
@@ -87,7 +226,8 @@ class BudgetTrackerRepository {
     required String description,
     required DateTime transactionDate,
     String? receiptPath,
-  }) {
+  }) async {
+    await _assertCategoryOwnedByUser(userId: userId, categoryId: categoryId);
     return _db.into(_db.transactions).insert(
           TransactionsCompanion.insert(
             userId: userId,
@@ -131,6 +271,10 @@ class BudgetTrackerRepository {
     return rows.fold<int>(0, (sum, row) => sum + row.amount);
   }
 
+  // ---------------------------------------------------------------------------
+  // Budgets (user- & currency-scoped)
+  // ---------------------------------------------------------------------------
+
   Future<int> insertBudget({
     required int userId,
     required int categoryId,
@@ -138,7 +282,8 @@ class BudgetTrackerRepository {
     required int allocatedAmountMinorUnits,
     required int month,
     required int year,
-  }) {
+  }) async {
+    await _assertCategoryOwnedByUser(userId: userId, categoryId: categoryId);
     return _db.into(_db.budgets).insert(
           BudgetsCompanion.insert(
             userId: userId,
@@ -167,6 +312,10 @@ class BudgetTrackerRepository {
           ))
         .get();
   }
+
+  // ---------------------------------------------------------------------------
+  // Debts & Debt Payments (user- & currency-scoped, separate from expenses)
+  // ---------------------------------------------------------------------------
 
   Future<int> createDebt({
     required int userId,
@@ -210,10 +359,6 @@ class BudgetTrackerRepository {
     return query.get();
   }
 
-  /// Atomically inserts a [DebtPayment] and decrements `Debts.remainingBalance`.
-  ///
-  /// Throws [DebtPaymentValidationException] if the payment exceeds the
-  /// remaining balance or is <= 0. Never modifies ordinary `Transactions`.
   Future<int> recordDebtPayment({
     required int userId,
     required int debtId,
@@ -233,7 +378,9 @@ class BudgetTrackerRepository {
           .getSingleOrNull();
 
       if (debt == null) {
-        throw DebtPaymentValidationException('Debt record not found.');
+        throw OwnershipViolationException(
+          'Debt $debtId does not belong to user $userId.',
+        );
       }
 
       if (amountMinorUnits > debt.remainingBalance) {
@@ -253,7 +400,9 @@ class BudgetTrackerRepository {
           );
 
       final updatedBalance = debt.remainingBalance - amountMinorUnits;
-      await (_db.update(_db.debts)..where((d) => d.id.equals(debtId))).write(
+      await (_db.update(_db.debts)
+            ..where((d) => d.id.equals(debtId) & d.userId.equals(userId)))
+          .write(
         DebtsCompanion(
           remainingBalance: Value(updatedBalance),
           updatedAt: Value(DateTime.now()),

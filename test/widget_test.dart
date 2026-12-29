@@ -1,8 +1,13 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:budget_tracker/app/app.dart';
+import 'package:budget_tracker/core/database/database_connection.dart';
+import 'package:budget_tracker/core/security/password_hasher.dart';
+import 'package:budget_tracker/core/security/session_storage.dart';
 import 'package:budget_tracker/features/auth/models/auth_controller.dart';
 import 'package:budget_tracker/features/budget/presentation/budget_screen.dart';
 import 'package:budget_tracker/features/reports/presentation/reports_screen.dart';
@@ -12,24 +17,29 @@ import 'package:budget_tracker/features/transactions/presentation/transactions_s
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
   testWidgets('Dashboard renders separate PHP and USD totals and 6 nav tabs',
       (WidgetTester tester) async {
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Good afternoon, Alex'), findsOneWidget);
-    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('Safe to Spend'), findsOneWidget);
     expect(find.text('PHP'), findsOneWidget);
     expect(find.text('USD'), findsOneWidget);
-    expect(find.text('₱84,620.50'), findsOneWidget);
-    expect(find.text(r'$1,420.00'), findsOneWidget);
+    expect(find.text('PREVIEW'), findsOneWidget);
 
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Transactions'), findsOneWidget);
@@ -40,8 +50,11 @@ void main() {
 
     await tester.tap(find.byTooltip('Hide amounts'));
     await tester.pumpAndSettle();
-    expect(find.text('₱ ••••••'), findsOneWidget);
-    expect(find.text(r'$ ••••••'), findsOneWidget);
+    expect(find.text('₱ ••••••'), findsWidgets);
+
+    await tester.tap(find.text('USD'));
+    await tester.pumpAndSettle();
+    expect(find.text(r'$ ••••••'), findsWidgets);
 
     await tester.tap(find.text('Empty'));
     await tester.pumpAndSettle();
@@ -58,16 +71,21 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialThemeMode: ThemeMode.dark,
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('Safe to Spend'), findsOneWidget);
     expect(find.text('Monthly Budget Overview'), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -91,10 +109,15 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -147,11 +170,16 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialThemeMode: ThemeMode.dark,
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -203,10 +231,15 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -248,10 +281,15 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -298,10 +336,15 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(
+      BudgetTrackerApp(
         initialAuthState: AuthFlowState.authenticated,
         showStatePreview: true,
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -341,8 +384,7 @@ void main() {
     // Verify Dashboard reflects shared privacy masking
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
-    expect(find.text('₱ ••••••'), findsOneWidget);
-    expect(find.text(r'$ ••••••'), findsOneWidget);
+    expect(find.text('₱ ••••••'), findsWidgets);
 
     // Verify Reports also reflects shared privacy masking
     await tester.tap(find.text('Reports').last);
@@ -356,7 +398,16 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp());
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
+    await tester.pumpWidget(
+      BudgetTrackerApp(
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
+        passwordHasher: PasswordHasher(iterations: 1000),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Budget Tracker'), findsOneWidget);
@@ -373,42 +424,78 @@ void main() {
     expect(find.text('Email address is required'), findsOneWidget);
     expect(find.text('Password is required'), findsOneWidget);
 
-    // Navigate to Forgot Password -> Reset Password
+    // Navigate to Forgot Password -> honest offline explanation
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, 'alex@example.com');
-    await tester.tap(find.text('Send Recovery Link'));
-    await tester.pumpAndSettle();
-    expect(find.text('Mock recovery ready'), findsOneWidget);
-
-    await tester.tap(find.text('Continue to Reset Password'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'newpass123');
-    await tester.enterText(find.byType(TextFormField).at(1), 'mismatch123');
-    await tester.tap(find.text('Update Password'));
-    await tester.pumpAndSettle();
-    expect(find.text('Passwords do not match'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextFormField).at(1), 'newpass123');
-    await tester.tap(find.text('Update Password'));
+    expect(find.text('Offline Local Profiles'), findsOneWidget);
+    await tester.ensureVisible(find.text('Back to Login'));
+    await tester.tap(find.text('Back to Login'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
-  testWidgets('Returning mock user logs in from Welcome to Dashboard in dark theme',
+  testWidgets('Returning local user registers, logs out, and logs in from Welcome to Dashboard in dark theme',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+    final storage = InMemorySessionStorage();
+    final hasher = PasswordHasher(iterations: 1000);
+
     await tester.pumpWidget(
-      const BudgetTrackerApp(initialThemeMode: ThemeMode.dark),
+      BudgetTrackerApp(
+        initialThemeMode: ThemeMode.dark,
+        database: testDb,
+        sessionStorage: storage,
+        passwordHasher: hasher,
+      ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Login'));
+    // Register & complete onboarding first
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Alex Rivera');
+    await tester.enterText(find.byType(TextFormField).at(1), 'alex@example.com');
+    await tester.enterText(find.byType(TextFormField).at(2), 'secret123');
+    await tester.enterText(find.byType(TextFormField).at(3), 'secret123');
+    await tester.ensureVisible(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
     await tester.pumpAndSettle();
 
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Finish Setup'));
+    await tester.pumpAndSettle();
+
+    // Logout
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Sign Out'),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Out').last);
+    await tester.pumpAndSettle();
+
+    // Returning login
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'alex@example.com');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
     final loginBtn = find.widgetWithText(FilledButton, 'Login');
@@ -416,18 +503,27 @@ void main() {
     await tester.tap(loginBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('Safe to Spend'), findsOneWidget);
     expect(find.text('PHP'), findsOneWidget);
     expect(find.text('USD'), findsOneWidget);
   });
 
-  testWidgets('Registration, Email Verification, Onboarding, Dashboard, and Logout flow',
+  testWidgets('Registration, Onboarding, Dashboard, and Logout flow',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BudgetTrackerApp());
+    final testDb = DatabaseConnection.openWithExecutor(NativeDatabase.memory());
+    addTearDown(testDb.close);
+
+    await tester.pumpWidget(
+      BudgetTrackerApp(
+        database: testDb,
+        sessionStorage: InMemorySessionStorage(),
+        passwordHasher: PasswordHasher(iterations: 1000),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Create Account'));
@@ -448,19 +544,13 @@ void main() {
       findsOneWidget,
     );
 
-    // Fix confirmation & accept terms
+    // Fix confirmation & accept terms -> goes directly to Onboarding
     await tester.enterText(find.byType(TextFormField).at(3), 'password123');
     await tester.ensureVisible(find.byType(CheckboxListTile));
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pumpAndSettle();
     await tester.ensureVisible(registerBtn);
     await tester.tap(registerBtn);
-    await tester.pumpAndSettle();
-
-    // Email Verification screen
-    expect(find.text('Check your inbox'), findsOneWidget);
-    expect(find.text('alex@example.com'), findsOneWidget);
-    await tester.tap(find.text('Continue (Simulate Verified)'));
     await tester.pumpAndSettle();
 
     // Onboarding Step 1 (Profile) -> Step 2 (Currency)
@@ -495,7 +585,7 @@ void main() {
     expect(find.text('Step 5 of 5'), findsOneWidget);
     await tester.tap(find.text('Finish Setup'));
     await tester.pumpAndSettle();
-    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('Safe to Spend'), findsOneWidget);
 
     // Settings -> Sign Out -> back to Welcome screen
     await tester.tap(find.text('Settings').last);
