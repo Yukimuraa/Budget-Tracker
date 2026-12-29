@@ -58,6 +58,7 @@ abstract final class TransactionCategories {
   static const Map<String, IconData> expense = {
     'Groceries & Market': Icons.shopping_bag_outlined,
     'Dining & Coffee': Icons.local_cafe_outlined,
+    'Shopping': Icons.shopping_cart_outlined,
     'Utilities & Internet': Icons.bolt_outlined,
     'Transport': Icons.directions_bus_outlined,
     'Software & Cloud Tools': Icons.devices_outlined,
@@ -68,16 +69,64 @@ abstract final class TransactionCategories {
 
   static const Map<String, IconData> income = {
     'Salary': Icons.account_balance_wallet_outlined,
+    'Bonus': Icons.card_giftcard_outlined,
     'Client Work': Icons.work_outline,
+    'Commission': Icons.trending_up_outlined,
+    'Business': Icons.storefront_outlined,
+    'Side Hustle': Icons.bolt_outlined,
+    'Gift': Icons.redeem_outlined,
     'Reimbursement': Icons.replay_outlined,
+    'Cashback': Icons.percent_outlined,
+    'Interest': Icons.account_balance_outlined,
     'Dividends & Interest': Icons.savings_outlined,
+    'Rental': Icons.home_work_outlined,
     'Other Income': Icons.attach_money_outlined,
   };
 
-  static List<String> forType(TransactionType type) =>
-      type == TransactionType.income
-          ? income.keys.toList()
-          : expense.keys.toList();
+  /// Session-scoped custom categories kept strictly separate per transaction
+  /// type. Persistent storage will connect to the existing Drift `Categories`
+  /// table in Phase 3 (no schema migration required).
+  static final List<String> _customExpense = [];
+  static final List<String> _customIncome = [];
+
+  static List<String> forType(TransactionType type) {
+    final defaults = type == TransactionType.income
+        ? income.keys.toList()
+        : expense.keys.toList();
+    final customs =
+        type == TransactionType.income ? _customIncome : _customExpense;
+    return [...defaults, ...customs];
+  }
+
+  /// Adds a trimmed custom category for [type].
+  ///
+  /// Returns an error message if invalid or duplicate (case-insensitive) within
+  /// the same transaction type, or `null` on success.
+  static String? addCustom(String rawName, TransactionType type) {
+    final trimmed = rawName.trim();
+    if (trimmed.isEmpty) {
+      return 'Category name is required';
+    }
+    final existing = forType(type);
+    final duplicate = existing.any(
+      (c) => c.toLowerCase() == trimmed.toLowerCase(),
+    );
+    if (duplicate) {
+      return 'This category already exists';
+    }
+    if (type == TransactionType.income) {
+      _customIncome.add(trimmed);
+    } else {
+      _customExpense.add(trimmed);
+    }
+    return null;
+  }
+
+  @visibleForTesting
+  static void clearCustomForTesting() {
+    _customExpense.clear();
+    _customIncome.clear();
+  }
 
   static IconData iconFor(String category, TransactionType type) {
     if (type == TransactionType.income) {

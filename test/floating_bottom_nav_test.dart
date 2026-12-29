@@ -138,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Income').last);
     await tester.pumpAndSettle();
-    expect(find.text('Add Transaction'), findsOneWidget);
+    expect(find.text('Save Income'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
@@ -147,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Expense').last);
     await tester.pumpAndSettle();
-    expect(find.text('Add Transaction'), findsOneWidget);
+    expect(find.text('Save Expense'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 

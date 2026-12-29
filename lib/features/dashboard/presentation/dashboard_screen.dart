@@ -8,12 +8,11 @@ import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialogs.dart';
 import '../../../core/widgets/app_header_actions.dart';
-import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
-import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/budget_progress_bar.dart';
 import '../../../core/widgets/debt_card.dart';
 import '../../../core/widgets/transaction_list_item.dart';
+import '../../transactions/presentation/widgets/transaction_form_sheet.dart';
 import '../models/dashboard_mock_data.dart';
 import 'widgets/safe_to_spend_card.dart';
 
@@ -26,6 +25,7 @@ class DashboardScreen extends StatefulWidget {
     this.onToggleTheme,
     required this.onNavigateTab,
     this.onOpenSettings,
+    this.onQuickAdd,
     this.hideAmounts = false,
     this.onToggleHideAmounts,
     this.showStatePreview = false,
@@ -36,6 +36,7 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onToggleTheme;
   final ValueChanged<int> onNavigateTab;
   final VoidCallback? onOpenSettings;
+  final ValueChanged<TransactionType>? onQuickAdd;
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
   final bool showStatePreview;
@@ -61,103 +62,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  void _openQuickAddSheet() {
-    AppCurrency selectedCurrency = AppCurrency.php;
-    TransactionType selectedType = TransactionType.expense;
-    DateTime selectedDate = DateTime(2026, 12, 6);
-    final amountController = TextEditingController();
-    final descController = TextEditingController();
-
-    AppBottomSheet.show<void>(
+  void _openQuickAddSheet([TransactionType initialType = TransactionType.expense]) {
+    if (widget.onQuickAdd != null) {
+      widget.onQuickAdd!(initialType);
+      return;
+    }
+    TransactionFormSheet.show(
       context,
-      title: 'Quick Add Transaction',
-      child: StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          final colors = sheetContext.appColors;
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _TypeToggleChip(
-                        label: 'Expense',
-                        icon: Icons.arrow_upward_outlined,
-                        selected: selectedType == TransactionType.expense,
-                        onTap: () => setSheetState(
-                          () => selectedType = TransactionType.expense,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: _TypeToggleChip(
-                        label: 'Income',
-                        icon: Icons.arrow_downward_outlined,
-                        selected: selectedType == TransactionType.income,
-                        onTap: () => setSheetState(
-                          () => selectedType = TransactionType.income,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppCurrencySelector(
-                  label: 'Currency (kept separate)',
-                  selected: selectedCurrency,
-                  onChanged: (val) =>
-                      setSheetState(() => selectedCurrency = val),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  controller: amountController,
-                  label: 'Amount (${selectedCurrency.code})',
-                  hintText: '0.00',
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  prefixIcon: Icons.payments_outlined,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  controller: descController,
-                  label: 'Description',
-                  hintText: 'e.g., Groceries, Salary, Coffee',
-                  prefixIcon: Icons.edit_note_outlined,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppDatePickerField(
-                  selectedDate: selectedDate,
-                  onDateSelected: (d) =>
-                      setSheetState(() => selectedDate = d),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Demo preview only — no records are persisted in Phase 0.',
-                  style: Theme.of(sheetContext).textTheme.labelSmall?.copyWith(
-                    color: colors.secondaryText,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppPrimaryButton(
-                  label: 'Save Transaction',
-                  icon: Icons.check_outlined,
-                  onPressed: () {
-                    Navigator.of(sheetContext).pop();
-                    AppNotifications.showSuccess(
-                      context,
-                      'Sample transaction recorded (${selectedCurrency.code})',
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      initialType: initialType,
+      onSave: (record) {
+        AppNotifications.showSuccess(
+          context,
+          'Transaction recorded (${record.currency.code})',
+        );
+      },
     );
   }
 
@@ -263,11 +181,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Quick-Add Transaction Action
-                    AppPrimaryButton(
-                      label: 'Quick Add Transaction',
-                      icon: Icons.add_outlined,
-                      onPressed: _openQuickAddSheet,
+                    // Unified Quick-Add Actions (open shared TransactionFormSheet)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppPrimaryButton(
+                            label: 'Add Expense',
+                            icon: Icons.arrow_upward_outlined,
+                            onPressed: () =>
+                                _openQuickAddSheet(TransactionType.expense),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: AppSecondaryButton(
+                            label: 'Add Income',
+                            icon: Icons.arrow_downward_outlined,
+                            onPressed: () =>
+                                _openQuickAddSheet(TransactionType.income),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
 
@@ -487,57 +421,6 @@ class _StatePreviewStrip extends StatelessWidget {
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-}
-
-class _TypeToggleChip extends StatelessWidget {
-  const _TypeToggleChip({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.button),
-      child: Container(
-        height: AppSizes.minTouchTarget,
-        decoration: BoxDecoration(
-          color: selected ? colors.accentSoft : colors.secondarySurface,
-          borderRadius: BorderRadius.circular(AppRadii.button),
-          border: Border.all(
-            color: selected ? colors.primaryAccent : colors.border,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? colors.primaryAccent : colors.secondaryText,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontSize: 14,
-                color: selected ? colors.primaryAccent : colors.secondaryText,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

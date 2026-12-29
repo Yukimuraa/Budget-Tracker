@@ -125,6 +125,7 @@ class _AppShellState extends State<AppShell> {
         onToggleTheme: prefs.toggleLightDark,
         onNavigateTab: _setIndex,
         onOpenSettings: () => _setIndex(5),
+        onQuickAdd: _openQuickTransaction,
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,

@@ -158,7 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Transaction'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save Transaction'));
+    await tester.tap(find.text('Save Expense'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid amount greater than 0'), findsOneWidget);
     expect(find.text('Please enter a description'), findsOneWidget);

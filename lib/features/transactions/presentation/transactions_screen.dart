@@ -14,6 +14,7 @@ import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/transaction_list_item.dart';
 import '../models/transaction_models.dart';
+import 'widgets/transaction_form_sheet.dart';
 
 enum TransactionsViewState { standard, empty, loading, error, longHistory }
 
@@ -152,291 +153,38 @@ class TransactionsScreenState extends State<TransactionsScreen> {
     TransactionType? initialType,
     bool highlightReceipt = false,
     String? noticeMessage,
-  }) async {
-    final formKey = GlobalKey<FormState>();
-    TransactionType type =
-        existing?.type ?? initialType ?? TransactionType.expense;
-    AppCurrency currency = existing?.currency ?? AppCurrency.php;
-    String category = existing?.category ??
-        TransactionCategories.forType(type).first;
-    DateTime selectedDate = existing?.date ?? DateTime(2026, 12, 6);
-    String? receiptLabel = existing?.receiptLabel;
-
-    final amountCtrl = TextEditingController(
-      text: existing != null ? existing.amount.toStringAsFixed(2) : '',
-    );
-    final descCtrl = TextEditingController(text: existing?.title ?? '');
-
-    await AppBottomSheet.show<void>(
+  }) {
+    return TransactionFormSheet.show(
       context,
-      title: existing == null ? 'Add Transaction' : 'Edit Transaction',
-      child: StatefulBuilder(
-        builder: (sheetCtx, setSheetState) {
-          final categories = TransactionCategories.forType(type);
-          if (!categories.contains(category)) {
-            category = categories.first;
+      existing: existing,
+      initialType: initialType ?? TransactionType.expense,
+      highlightReceipt: highlightReceipt,
+      noticeMessage: noticeMessage,
+      onSave: (updated) {
+        setState(() {
+          if (existing == null) {
+            _records.insert(0, updated);
+          } else {
+            final idx = _records.indexWhere((e) => e.id == existing.id);
+            if (idx != -1) _records[idx] = updated;
           }
-          final colors = sheetCtx.appColors;
-
-          return Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (noticeMessage != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: colors.accentSoft,
-                        borderRadius: BorderRadius.circular(AppRadii.input),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: AppSizes.iconSm,
-                            color: colors.primaryAccent,
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            child: Text(
-                              noticeMessage,
-                              style: Theme.of(sheetCtx)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: colors.primaryText),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _SegmentChip(
-                          label: 'Expense',
-                          icon: Icons.arrow_upward_outlined,
-                          selected: type == TransactionType.expense,
-                          onTap: () => setSheetState(() {
-                            type = TransactionType.expense;
-                            category =
-                                TransactionCategories.forType(type).first;
-                          }),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: _SegmentChip(
-                          label: 'Income',
-                          icon: Icons.arrow_downward_outlined,
-                          selected: type == TransactionType.income,
-                          onTap: () => setSheetState(() {
-                            type = TransactionType.income;
-                            category =
-                                TransactionCategories.forType(type).first;
-                          }),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppCurrencySelector(
-                    label: 'Currency',
-                    selected: currency,
-                    onChanged: (c) => setSheetState(() => currency = c),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    controller: amountCtrl,
-                    label: 'Amount (${currency.code})',
-                    hintText: '0.00',
-                    prefixIcon: Icons.payments_outlined,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    validator: (val) {
-                      final parsed = double.tryParse(
-                        (val ?? '').replaceAll(',', '').trim(),
-                      );
-                      if (parsed == null || parsed <= 0) {
-                        return 'Enter a valid amount greater than 0';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppDropdownField<String>(
-                    label: 'Category',
-                    value: category,
-                    prefixIcon: Icons.category_outlined,
-                    items: categories
-                        .map(
-                          (cat) => DropdownMenuItem(
-                            value: cat,
-                            child: Text(cat),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setSheetState(() => category = val);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    controller: descCtrl,
-                    label: 'Description',
-                    hintText: 'e.g., Weekly groceries, Client invoice',
-                    prefixIcon: Icons.edit_note_outlined,
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Please enter a description';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppDatePickerField(
-                    selectedDate: selectedDate,
-                    onDateSelected: (d) =>
-                        setSheetState(() => selectedDate = d),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  // Optional receipt photo attachment
-                  InkWell(
-                    onTap: () => setSheetState(() {
-                      receiptLabel = receiptLabel == null
-                          ? 'receipt_${selectedDate.month}_${selectedDate.day}.jpg'
-                          : null;
-                    }),
-                    borderRadius: BorderRadius.circular(AppRadii.input),
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: highlightReceipt
-                            ? colors.accentSoft
-                            : colors.secondarySurface,
-                        borderRadius: BorderRadius.circular(AppRadii.input),
-                        border: Border.all(
-                          color: highlightReceipt
-                              ? colors.primaryAccent
-                              : colors.border,
-                          width: highlightReceipt ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            receiptLabel != null
-                                ? Icons.receipt_long_outlined
-                                : Icons.add_a_photo_outlined,
-                            size: AppSizes.iconMd,
-                            color: receiptLabel != null
-                                ? colors.primaryAccent
-                                : colors.secondaryText,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              receiptLabel ?? 'Attach receipt photo (optional)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(sheetCtx).textTheme.bodyMedium,
-                            ),
-                          ),
-                          if (receiptLabel != null)
-                            Text(
-                              'Remove',
-                              style: Theme.of(sheetCtx)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(color: colors.negative),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppPrimaryButton(
-                    label: existing == null
-                        ? 'Save Transaction'
-                        : 'Update Transaction',
-                    icon: Icons.check_outlined,
-                    onPressed: () {
-                      if (!(formKey.currentState?.validate() ?? false)) return;
-                      final amount = double.parse(
-                        amountCtrl.text.replaceAll(',', '').trim(),
-                      );
-                      final updated = TransactionRecord(
-                        id: existing?.id ??
-                            'tx-${DateTime.now().millisecondsSinceEpoch}',
-                        title: descCtrl.text.trim(),
-                        category: category,
-                        date: selectedDate,
-                        amount: amount,
-                        currency: currency,
-                        type: type,
-                        icon: TransactionCategories.iconFor(category, type),
-                        receiptLabel: receiptLabel,
-                      );
-                      setState(() {
-                        if (existing == null) {
-                          _records.insert(0, updated);
-                        } else {
-                          final idx = _records
-                              .indexWhere((e) => e.id == existing.id);
-                          if (idx != -1) _records[idx] = updated;
-                        }
-                        if (_viewState == TransactionsViewState.empty) {
-                          _viewState = TransactionsViewState.standard;
-                        }
-                      });
-                      Navigator.of(sheetCtx).pop();
-                      AppNotifications.showSuccess(
-                        context,
-                        existing == null
-                            ? 'Transaction added'
-                            : 'Transaction updated',
-                      );
-                    },
-                  ),
-                  if (existing != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    AppSecondaryButton(
-                      label: 'Delete Transaction',
-                      icon: Icons.delete_outline,
-                      onPressed: () async {
-                        final confirmed = await AppConfirmDialog.show(
-                          sheetCtx,
-                          title: 'Delete transaction?',
-                          message:
-                              'Remove "${existing.title}" from your transaction list?',
-                          confirmLabel: 'Delete',
-                          isDestructive: true,
-                        );
-                        if (!confirmed || !mounted) return;
-                        setState(() {
-                          _records.removeWhere((e) => e.id == existing.id);
-                        });
-                        if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                        AppNotifications.showSuccess(
-                          context,
-                          'Transaction deleted',
-                        );
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+          if (_viewState == TransactionsViewState.empty) {
+            _viewState = TransactionsViewState.standard;
+          }
+        });
+        AppNotifications.showSuccess(
+          context,
+          existing == null ? 'Transaction added' : 'Transaction updated',
+        );
+      },
+      onDelete: existing == null
+          ? null
+          : () async {
+              setState(() {
+                _records.removeWhere((e) => e.id == existing.id);
+              });
+              AppNotifications.showSuccess(context, 'Transaction deleted');
+            },
     );
   }
 
@@ -837,57 +585,6 @@ class _FilterChip extends StatelessWidget {
       labelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
         color: selected ? colors.primaryAccent : colors.secondaryText,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-      ),
-    );
-  }
-}
-
-class _SegmentChip extends StatelessWidget {
-  const _SegmentChip({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.button),
-      child: Container(
-        height: AppSizes.minTouchTarget,
-        decoration: BoxDecoration(
-          color: selected ? colors.accentSoft : colors.secondarySurface,
-          borderRadius: BorderRadius.circular(AppRadii.button),
-          border: Border.all(
-            color: selected ? colors.primaryAccent : colors.border,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? colors.primaryAccent : colors.secondaryText,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontSize: 14,
-                color: selected ? colors.primaryAccent : colors.secondaryText,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
