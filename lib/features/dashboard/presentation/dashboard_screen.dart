@@ -12,9 +12,10 @@ import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/budget_progress_bar.dart';
 import '../../../core/widgets/debt_card.dart';
 import '../../../core/widgets/transaction_list_item.dart';
+import '../../transactions/models/transaction_models.dart';
 import '../../transactions/presentation/widgets/transaction_form_sheet.dart';
 import '../models/dashboard_mock_data.dart';
-import 'widgets/safe_to_spend_card.dart';
+import 'widgets/total_balance_card.dart';
 
 enum DashboardViewState { standard, empty, loading, error, longContent }
 
@@ -29,7 +30,6 @@ class DashboardScreen extends StatefulWidget {
     this.hideAmounts = false,
     this.onToggleHideAmounts,
     this.showStatePreview = false,
-    this.safeToSpendCardColor,
   });
 
   final bool isDarkMode;
@@ -40,27 +40,16 @@ class DashboardScreen extends StatefulWidget {
   final bool hideAmounts;
   final VoidCallback? onToggleHideAmounts;
   final bool showStatePreview;
-  final Color? safeToSpendCardColor;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  bool _localHideAmounts = false;
   DashboardViewState _viewState = DashboardViewState.standard;
   AppCurrency _heroCurrency = AppCurrency.php;
 
-  bool get _hideAmounts =>
-      widget.onToggleHideAmounts != null ? widget.hideAmounts : _localHideAmounts;
-
-  void _toggleHideAmounts() {
-    if (widget.onToggleHideAmounts != null) {
-      widget.onToggleHideAmounts!();
-    } else {
-      setState(() => _localHideAmounts = !_localHideAmounts);
-    }
-  }
+  bool get _hideAmounts => widget.hideAmounts;
 
   void _openQuickAddSheet([TransactionType initialType = TransactionType.expense]) {
     if (widget.onQuickAdd != null) {
@@ -116,7 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(width: AppSpacing.xs),
                       AppHeaderActions(
                         hideAmounts: _hideAmounts,
-                        onToggleHideAmounts: _toggleHideAmounts,
+                        onToggleHideAmounts: widget.onToggleHideAmounts,
                         onOpenSettings: widget.onOpenSettings ??
                             () => widget.onNavigateTab(5),
                       ),
@@ -151,33 +140,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onAction: _openQuickAddSheet,
                     )
                   else ...[
-                    // Safe to Spend Editorial Hero Card (PHP & USD kept separate)
-                    SafeToSpendCard(
+                    // Honest Total Balance Card (no fabricated balances until Drift Accounts table exists)
+                    TotalBalanceCard(
+                      accounts: const [],
                       currency: _heroCurrency,
-                      surfaceColor: widget.safeToSpendCardColor,
-                      wholeAmount: _heroCurrency == AppCurrency.php
-                          ? DashboardMockData.safeToSpendPhpWhole
-                          : DashboardMockData.safeToSpendUsdWhole,
-                      cents: _heroCurrency == AppCurrency.php
-                          ? DashboardMockData.safeToSpendPhpCents
-                          : DashboardMockData.safeToSpendUsdCents,
-                      description:
-                          'Preview estimate after upcoming bills & set-aside goals',
-                      statusLabel: 'PREVIEW',
-                      currentDate: today,
-                      billsDue: _heroCurrency == AppCurrency.php
-                          ? DashboardMockData.billsDuePhp
-                          : DashboardMockData.billsDueUsd,
-                      unassignedAmount: _heroCurrency == AppCurrency.php
-                          ? DashboardMockData.unassignedPhp
-                          : DashboardMockData.unassignedUsd,
-                      setAsideAmount: _heroCurrency == AppCurrency.php
-                          ? DashboardMockData.setAsidePhp
-                          : DashboardMockData.setAsideUsd,
                       hideAmounts: _hideAmounts,
                       onCurrencyChanged: (c) =>
                           setState(() => _heroCurrency = c),
-                      onToggleHideAmounts: _toggleHideAmounts,
                     ),
                     const SizedBox(height: AppSpacing.md),
 
@@ -233,6 +202,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               spent: DashboardMockData.budgets[i].spent,
                               limit: DashboardMockData.budgets[i].limit,
                               currency: DashboardMockData.budgets[i].currency,
+                              svgAssetPath: TransactionCategories.svgAssetFor(
+                                DashboardMockData.budgets[i].categoryName,
+                                TransactionType.expense,
+                              ),
+                              fallbackIcon: TransactionCategories.iconFor(
+                                DashboardMockData.budgets[i].categoryName,
+                                TransactionType.expense,
+                              ),
+                              showProgressBar: false,
                               hideAmounts: _hideAmounts,
                             ),
                             if (i != DashboardMockData.budgets.length - 1) ...[
@@ -312,6 +290,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   currency: items[i].currency,
                                   type: items[i].type,
                                   icon: items[i].icon,
+                                  svgAssetPath:
+                                      TransactionCategories.svgAssetFor(
+                                    items[i].category,
+                                    items[i].type,
+                                  ),
                                   hasReceipt: items[i].hasReceipt,
                                   hideAmount: _hideAmounts,
                                   onTap: () => widget.onNavigateTab(1),

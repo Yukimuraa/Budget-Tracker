@@ -128,6 +128,47 @@ abstract final class TransactionCategories {
     _customIncome.clear();
   }
 
+  /// Exact SVG asset paths for the 13 built-in Income categories.
+  ///
+  /// Expense category icons remain Material `IconData` in this phase.
+  static const Map<String, String> incomeSvgAssets = {
+    'Salary': 'assets/icons/income/salary.svg',
+    'Bonus': 'assets/icons/income/bonus.svg',
+    'Client Work': 'assets/icons/income/client-work.svg',
+    'Commission': 'assets/icons/income/commission.svg',
+    'Business': 'assets/icons/income/business.svg',
+    'Side Hustle': 'assets/icons/income/side-hustle.svg',
+    'Gift': 'assets/icons/income/gift.svg',
+    'Reimbursement': 'assets/icons/income/reimbursement.svg',
+    'Cashback': 'assets/icons/income/cashback.svg',
+    'Interest': 'assets/icons/income/interest.svg',
+    'Dividends & Interest': 'assets/icons/income/dividends-interest.svg',
+    'Rental': 'assets/icons/income/rental.svg',
+    'Other Income': 'assets/icons/income/other-income.svg',
+  };
+
+  /// Exact SVG asset paths for the 9 built-in Expense categories.
+  static const Map<String, String> expenseSvgAssets = {
+    'Groceries & Market': 'assets/icons/expense/groceries-market.svg',
+    'Dining & Coffee': 'assets/icons/expense/dining-coffee.svg',
+    'Shopping': 'assets/icons/expense/shopping.svg',
+    'Utilities & Internet': 'assets/icons/expense/utilities-internet.svg',
+    'Transport': 'assets/icons/expense/transport.svg',
+    'Software & Cloud Tools': 'assets/icons/expense/software-cloud.svg',
+    'Health & Wellness': 'assets/icons/expense/health-wellness.svg',
+    'Housing & Rent': 'assets/icons/expense/housing-rent.svg',
+    'Personal Care': 'assets/icons/expense/personal-care.svg',
+  };
+
+  /// Returns the custom SVG asset path for [category] and [type], or `null`
+  /// to fall back to Material `IconData` (e.g. custom user-created categories).
+  static String? svgAssetFor(String category, TransactionType type) {
+    if (type == TransactionType.income) {
+      return incomeSvgAssets[category];
+    }
+    return expenseSvgAssets[category];
+  }
+
   static IconData iconFor(String category, TransactionType type) {
     if (type == TransactionType.income) {
       return income[category] ?? Icons.account_balance_wallet_outlined;

@@ -459,6 +459,11 @@ class TransactionsScreenState extends State<TransactionsScreen> {
                                   currency: entry.value[i].currency,
                                   type: entry.value[i].type,
                                   icon: entry.value[i].icon,
+                                  svgAssetPath:
+                                      TransactionCategories.svgAssetFor(
+                                    entry.value[i].category,
+                                    entry.value[i].type,
+                                  ),
                                   hasReceipt: entry.value[i].hasReceipt,
                                   hideAmount: _hideAmounts,
                                   onTap: () => _openTransactionForm(

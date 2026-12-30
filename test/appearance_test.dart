@@ -308,11 +308,12 @@ void main() {
     expect(app.darkTheme?.scaffoldBackgroundColor, const Color(0xFF000000));
     expect(app.themeMode, ThemeMode.dark);
 
-    // Safe to Spend card stays acid lime on Home even in AMOLED
+    // Home shows Total Balance card (Safe to Spend removed from Dashboard)
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
-    expect(find.byType(SafeToSpendCard), findsOneWidget);
-    expect(find.text('Safe to Spend'), findsOneWidget);
+    expect(find.text('TOTAL BALANCE'), findsOneWidget);
+    expect(find.byType(SafeToSpendCard), findsNothing);
+    expect(find.text('Safe to Spend'), findsNothing);
   });
 
   testWidgets('Accent color survives theme mode changes',
@@ -378,9 +379,9 @@ void main() {
     );
   });
 
-  test('All 8 preset accent colors are valid and produce readable foregrounds',
+  test('All 17 preset accent colors are valid and produce readable foregrounds',
       () {
-    expect(AppColorUtils.presetAccents.length, 8);
+    expect(AppColorUtils.presetAccents.length, 17);
     expect(AppColorUtils.presetAccents.first.hex, '#D9F24B');
     for (final preset in AppColorUtils.presetAccents) {
       expect(AppColorUtils.isValidHex(preset.hex), isTrue);
@@ -418,11 +419,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Select Emerald preset
-    await tester.tap(find.byTooltip('Emerald (#39966B)'));
+    // Select Green preset
+    await tester.tap(find.byTooltip('Green (#299D68)'));
     await tester.pumpAndSettle();
-    expect(appliedHex, '#39966B');
-    expect(find.text('Emerald • #39966B'), findsOneWidget);
+    expect(appliedHex, '#299D68');
+    expect(find.text('Green • #299D68'), findsOneWidget);
 
     // Open Custom Color sheet
     await tester.tap(find.text('Custom Color'));

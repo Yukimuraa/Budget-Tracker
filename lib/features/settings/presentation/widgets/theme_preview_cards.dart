@@ -1,12 +1,26 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/appearance_settings.dart';
 
+class _HorizontalScrollBehavior extends MaterialScrollBehavior {
+  const _HorizontalScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.unknown,
+      };
+}
+
 /// Horizontal scrollable row of miniature theme mockup cards constructed
 /// purely from native Flutter widgets.
-class ThemePreviewCards extends StatelessWidget {
+class ThemePreviewCards extends StatefulWidget {
   const ThemePreviewCards({
     super.key,
     required this.selected,
@@ -19,6 +33,19 @@ class ThemePreviewCards extends StatelessWidget {
   final ValueChanged<AppThemeMode> onChanged;
 
   @override
+  State<ThemePreviewCards> createState() => _ThemePreviewCardsState();
+}
+
+class _ThemePreviewCardsState extends State<ThemePreviewCards> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const items = [
       (AppThemeMode.system, 'System', 'Follows device'),
@@ -27,23 +54,37 @@ class ThemePreviewCards extends StatelessWidget {
       (AppThemeMode.amoled, 'AMOLED', 'Pure black'),
     ];
 
-    return SingleChildScrollView(
-      key: const ValueKey('theme_preview_scroll'),
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.sm),
-            _ThemePreviewCard(
-              mode: items[i].$1,
-              title: items[i].$2,
-              subtitle: items[i].$3,
-              accentColor: accentColor,
-              isSelected: items[i].$1 == selected,
-              onTap: () => onChanged(items[i].$1),
-            ),
-          ],
-        ],
+    return ScrollConfiguration(
+      behavior: const _HorizontalScrollBehavior(),
+      child: Scrollbar(
+        controller: _scrollController,
+        thumbVisibility: false,
+        interactive: true,
+        child: SingleChildScrollView(
+          key: const ValueKey('theme_preview_scroll'),
+          controller: _scrollController,
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.only(
+            right: AppSpacing.sm,
+            bottom: AppSpacing.xs,
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.sm),
+                _ThemePreviewCard(
+                  mode: items[i].$1,
+                  title: items[i].$2,
+                  subtitle: items[i].$3,
+                  accentColor: widget.accentColor,
+                  isSelected: items[i].$1 == widget.selected,
+                  onTap: () => widget.onChanged(items[i].$1),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

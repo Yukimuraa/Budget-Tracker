@@ -62,20 +62,6 @@ class MockDebtItem {
 
 /// Fictional demonstration data for Phase 0 UI/UX review.
 abstract final class DashboardMockData {
-  // Safe to Spend preview values (clearly identified as preview/demo data;
-  // PHP and USD are always kept strictly separate).
-  static const int safeToSpendPhpWhole = 18420;
-  static const int safeToSpendPhpCents = 50;
-  static const double billsDuePhp = 8500;
-  static const double unassignedPhp = 12300;
-  static const double setAsidePhp = 15000;
-
-  static const int safeToSpendUsdWhole = 640;
-  static const int safeToSpendUsdCents = 25;
-  static const double billsDueUsd = 150;
-  static const double unassignedUsd = 280;
-  static const double setAsideUsd = 350;
-
   static const double totalBalancePhp = 84620.50;
   static const double totalBalanceUsd = 1420.00;
 

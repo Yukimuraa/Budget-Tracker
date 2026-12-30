@@ -4,8 +4,13 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/currency_formatter.dart';
+import 'category_icon.dart';
 
-/// Budget progress bar that communicates status with both color and text/icon.
+/// Budget summary / progress row displaying the category's custom icon and
+/// communicating status with both color and text/icon.
+///
+/// Set [showProgressBar] to `false` for compact overview summaries (such as
+/// Home's Monthly Budget Overview) without the graphical bar chart.
 class BudgetProgressBar extends StatelessWidget {
   const BudgetProgressBar({
     super.key,
@@ -13,6 +18,9 @@ class BudgetProgressBar extends StatelessWidget {
     required this.spent,
     required this.limit,
     required this.currency,
+    this.svgAssetPath,
+    this.fallbackIcon,
+    this.showProgressBar = true,
     this.hideAmounts = false,
   });
 
@@ -20,6 +28,9 @@ class BudgetProgressBar extends StatelessWidget {
   final double spent;
   final double limit;
   final AppCurrency currency;
+  final String? svgAssetPath;
+  final IconData? fallbackIcon;
+  final bool showProgressBar;
   final bool hideAmounts;
 
   @override
@@ -31,19 +42,44 @@ class BudgetProgressBar extends StatelessWidget {
     final isExceeded = spent > limit;
     final isWarning = !isExceeded && ratio >= 0.8;
 
-    final (barColor, statusLabel, statusIcon) = isExceeded
-        ? (colors.negative, 'Exceeded', Icons.error_outline)
+    final (barColor, statusLabel, statusIcon, tone) = isExceeded
+        ? (
+            colors.negative,
+            'Exceeded',
+            Icons.error_outline,
+            CategoryTone.negative,
+          )
         : isWarning
-            ? (colors.warning, 'Near limit', Icons.warning_amber_outlined)
-            : (colors.primaryAccent, 'On track', Icons.check_circle_outline);
+            ? (
+                colors.warning,
+                'Near limit',
+                Icons.warning_amber_outlined,
+                CategoryTone.warm,
+              )
+            : (
+                colors.primaryAccent,
+                'On track',
+                Icons.check_circle_outline,
+                CategoryTone.accent,
+              );
 
     final remaining = limit - spent;
+    final showIcon = svgAssetPath != null || fallbackIcon != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
+            if (showIcon) ...[
+              CategoryIconBadge(
+                icon: fallbackIcon ?? Icons.category_outlined,
+                svgAssetPath: svgAssetPath,
+                tone: tone,
+                size: 36,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
             Expanded(
               child: Text(
                 categoryName,
@@ -64,16 +100,18 @@ class BudgetProgressBar extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          child: LinearProgressIndicator(
-            value: clamped,
-            minHeight: 8,
-            backgroundColor: colors.secondarySurface,
-            valueColor: AlwaysStoppedAnimation<Color>(barColor),
+        if (showProgressBar) ...[
+          const SizedBox(height: AppSpacing.xs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            child: LinearProgressIndicator(
+              value: clamped,
+              minHeight: 8,
+              backgroundColor: colors.secondarySurface,
+              valueColor: AlwaysStoppedAnimation<Color>(barColor),
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: AppSpacing.xs),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -42,6 +42,7 @@ dependencies:
   path_provider: ^2.1.5
   cryptography: ^2.9.0
   flutter_secure_storage: ^10.3.4
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +70,8 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/icons/income/
+    - assets/icons/expense/
 
   fonts:
     - family: InstrumentSerif

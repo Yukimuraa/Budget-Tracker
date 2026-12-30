@@ -19,6 +19,7 @@ class TransactionListItem extends StatelessWidget {
     required this.currency,
     required this.type,
     required this.icon,
+    this.svgAssetPath,
     this.hideAmount = false,
     this.hasReceipt = false,
     this.onTap,
@@ -31,6 +32,7 @@ class TransactionListItem extends StatelessWidget {
   final AppCurrency currency;
   final TransactionType type;
   final IconData icon;
+  final String? svgAssetPath;
   final bool hideAmount;
   final bool hasReceipt;
   final VoidCallback? onTap;
@@ -56,6 +58,7 @@ class TransactionListItem extends StatelessWidget {
           children: [
             CategoryIconBadge(
               icon: icon,
+              svgAssetPath: svgAssetPath,
               tone: isIncome ? CategoryTone.positive : CategoryTone.neutral,
             ),
             const SizedBox(width: AppSpacing.sm),

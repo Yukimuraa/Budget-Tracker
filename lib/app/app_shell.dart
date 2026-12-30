@@ -129,7 +129,6 @@ class _AppShellState extends State<AppShell> {
         hideAmounts: prefs.hideAmounts,
         onToggleHideAmounts: prefs.toggleHideAmounts,
         showStatePreview: widget.showStatePreview,
-        safeToSpendCardColor: prefs.appearance.resolvedSafeToSpendColor,
       ),
       TransactionsScreen(
         key: _transactionsKey,

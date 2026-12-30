@@ -68,13 +68,22 @@ abstract final class AppColorUtils {
 
   static const List<AccentColorPreset> presetAccents = [
     AccentColorPreset(name: 'Lime', hex: '#D9F24B'),
-    AccentColorPreset(name: 'Emerald', hex: '#39966B'),
-    AccentColorPreset(name: 'Ocean Blue', hex: '#4285B8'),
-    AccentColorPreset(name: 'Lavender', hex: '#9275C5'),
-    AccentColorPreset(name: 'Rose', hex: '#C96F85'),
-    AccentColorPreset(name: 'Amber', hex: '#D59A43'),
-    AccentColorPreset(name: 'Coral', hex: '#D87858'),
-    AccentColorPreset(name: 'Teal', hex: '#42A6A0'),
+    AccentColorPreset(name: 'Amber', hex: '#F59E0B'),
+    AccentColorPreset(name: 'Orange', hex: '#F97316'),
+    AccentColorPreset(name: 'Coral', hex: '#F06464'),
+    AccentColorPreset(name: 'Rose', hex: '#E85D8F'),
+    AccentColorPreset(name: 'Pink', hex: '#EC4899'),
+    AccentColorPreset(name: 'Purple', hex: '#9B72CF'),
+    AccentColorPreset(name: 'Violet', hex: '#7657D5'),
+    AccentColorPreset(name: 'Blue', hex: '#3987E8'),
+    AccentColorPreset(name: 'Sky Blue', hex: '#38A9D6'),
+    AccentColorPreset(name: 'Cyan', hex: '#16B8B8'),
+    AccentColorPreset(name: 'Teal', hex: '#159C91'),
+    AccentColorPreset(name: 'Green', hex: '#299D68'),
+    AccentColorPreset(name: 'Lime Green', hex: '#84B547'),
+    AccentColorPreset(name: 'Brown', hex: '#A87958'),
+    AccentColorPreset(name: 'Slate', hex: '#64748B'),
+    AccentColorPreset(name: 'Indigo', hex: '#5265C5'),
   ];
 
   static final List<String> presetAccentHexes =

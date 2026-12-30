@@ -95,8 +95,8 @@ void main() {
     // Open popover
     await tester.tap(find.byTooltip('Add actions'));
     await tester.pumpAndSettle();
-    expect(find.text('Income'), findsOneWidget);
-    expect(find.text('Expense'), findsOneWidget);
+    expect(find.text('Income'), findsWidgets);
+    expect(find.text('Expense'), findsWidgets);
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Scan Receipt'), findsOneWidget);
     expect(find.text('Camera/OCR coming soon'), findsOneWidget);

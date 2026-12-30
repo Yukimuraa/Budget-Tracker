@@ -12,6 +12,8 @@ import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/budget_progress_bar.dart';
+import '../../../core/widgets/transaction_list_item.dart';
+import '../../transactions/models/transaction_models.dart';
 import '../models/budget_models.dart';
 
 enum BudgetViewState { standard, empty, loading, error }
@@ -477,6 +479,14 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                 spent: budget.spent,
                                 limit: budget.monthlyLimit,
                                 currency: budget.currency,
+                                svgAssetPath: TransactionCategories.svgAssetFor(
+                                  budget.category,
+                                  TransactionType.expense,
+                                ),
+                                fallbackIcon: TransactionCategories.iconFor(
+                                  budget.category,
+                                  TransactionType.expense,
+                                ),
                                 hideAmounts: _hideAmounts,
                               ),
                             ],

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/app_dialogs.dart';
+import '../../../../core/widgets/category_icon.dart';
 import '../../../../core/widgets/transaction_list_item.dart';
 import '../../models/transaction_models.dart';
 
@@ -264,6 +265,8 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                         return _CategoryChip(
                           label: cat,
                           icon: TransactionCategories.iconFor(cat, _type),
+                          svgAssetPath:
+                              TransactionCategories.svgAssetFor(cat, _type),
                           selected: cat == _category,
                           onTap: () => Navigator.of(ctx).pop(cat),
                         );
@@ -683,6 +686,8 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                                     cat,
                                     _type,
                                   ),
+                                  svgAssetPath: TransactionCategories
+                                      .svgAssetFor(cat, _type),
                                   selected: cat == _category,
                                   onTap: () => setState(() => _category = cat),
                                 );
@@ -1282,12 +1287,14 @@ class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.label,
     required this.icon,
+    this.svgAssetPath,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
+  final String? svgAssetPath;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1295,6 +1302,8 @@ class _CategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final iconColor = selected ? colors.primaryAccent : colors.secondaryText;
+
     return Material(
       color: selected ? colors.accentSoft : colors.surface,
       borderRadius: BorderRadius.circular(14),
@@ -1313,10 +1322,11 @@ class _CategoryChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 16,
-                color: selected ? colors.primaryAccent : colors.secondaryText,
+              CategorySvgIcon(
+                fallbackIcon: icon,
+                svgAssetPath: svgAssetPath,
+                color: iconColor,
+                size: 18,
               ),
               const SizedBox(width: 6),
               Flexible(

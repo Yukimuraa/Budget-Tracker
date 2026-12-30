@@ -45,6 +45,28 @@ void main() {
 
     expect(expenseCats, contains('Shopping'));
     expect(incomeCats, isNot(contains('Shopping')));
+
+    // Every built-in Income category maps to a real SVG asset path
+    for (final cat in TransactionCategories.income.keys) {
+      final path =
+          TransactionCategories.svgAssetFor(cat, TransactionType.income);
+      expect(path, isNotNull);
+      expect(path, startsWith('assets/icons/income/'));
+      expect(path, endsWith('.svg'));
+    }
+    // Every built-in Expense category maps to a real SVG asset path
+    for (final cat in TransactionCategories.expense.keys) {
+      final path =
+          TransactionCategories.svgAssetFor(cat, TransactionType.expense);
+      expect(path, isNotNull);
+      expect(path, startsWith('assets/icons/expense/'));
+      expect(path, endsWith('.svg'));
+    }
+    // Custom categories fall back to Material IconData (null SVG path)
+    expect(
+      TransactionCategories.svgAssetFor('My Custom', TransactionType.expense),
+      isNull,
+    );
   });
 
   test('Custom category validation enforces non-empty, uniqueness, and type isolation', () {
@@ -232,8 +254,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Scroll to Home Quick Add buttons below TotalBalanceCard
+    final homeScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Add Expense'),
+      250,
+      scrollable: homeScroll,
+    );
+    await tester.pumpAndSettle();
+
     // Home -> Add Expense
-    await tester.ensureVisible(find.text('Add Expense'));
     await tester.tap(find.text('Add Expense'));
     await tester.pumpAndSettle();
     expect(find.byType(TransactionFormSheet), findsOneWidget);
@@ -242,7 +272,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // Home -> Add Income
-    await tester.ensureVisible(find.text('Add Income'));
     await tester.tap(find.text('Add Income'));
     await tester.pumpAndSettle();
     expect(find.byType(TransactionFormSheet), findsOneWidget);

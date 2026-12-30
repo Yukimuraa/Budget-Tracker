@@ -40,10 +40,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Good afternoon, Alex'), findsOneWidget);
-    expect(find.text('Safe to Spend'), findsOneWidget);
-    expect(find.text('PHP'), findsOneWidget);
-    expect(find.text('USD'), findsOneWidget);
-    expect(find.text('PREVIEW'), findsOneWidget);
+    expect(find.text('TOTAL BALANCE'), findsOneWidget);
+    expect(find.text('Safe to Spend'), findsNothing);
+    expect(find.text('PHP'), findsWidgets);
+    expect(find.text('USD'), findsWidgets);
 
     // Floating mobile navigation: Home, Transactions, +, Budget, Debt
     expect(find.text('Home'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
     expect(find.byTooltip('Reveal amounts'), findsNothing);
     expect(find.byTooltip('Open settings'), findsWidgets);
 
-    await tester.tap(find.text('USD'));
+    await tester.tap(find.text('USD').first);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Empty'));
@@ -93,7 +93,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Safe to Spend'), findsOneWidget);
+    expect(find.text('TOTAL BALANCE'), findsOneWidget);
+    expect(find.text('Safe to Spend'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Monthly Budget Overview'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Monthly Budget Overview'), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -503,6 +509,16 @@ void main() {
           )
           .first,
     );
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -140),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign Out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign Out').last);
@@ -518,9 +534,9 @@ void main() {
     await tester.tap(loginBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Safe to Spend'), findsOneWidget);
-    expect(find.text('PHP'), findsOneWidget);
-    expect(find.text('USD'), findsOneWidget);
+    expect(find.text('TOTAL BALANCE'), findsOneWidget);
+    expect(find.text('PHP'), findsWidgets);
+    expect(find.text('USD'), findsWidgets);
   });
 
   testWidgets('Registration, Onboarding, Dashboard, and Logout flow',
@@ -600,7 +616,7 @@ void main() {
     expect(find.text('Step 5 of 5'), findsOneWidget);
     await tester.tap(find.text('Finish Setup'));
     await tester.pumpAndSettle();
-    expect(find.text('Safe to Spend'), findsOneWidget);
+    expect(find.text('TOTAL BALANCE'), findsOneWidget);
 
     // Settings -> Sign Out -> back to Welcome screen
     await tester.tap(find.byTooltip('Open settings').first);
@@ -616,6 +632,8 @@ void main() {
       300,
       scrollable: settingsScroll,
     );
+    await tester.drag(settingsScroll, const Offset(0, -140));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign Out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign Out').last);
