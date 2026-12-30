@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/widgets/floating_bottom_nav.dart';
@@ -12,8 +13,10 @@ import '../../../core/widgets/app_header_actions.dart';
 import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/debt_card.dart';
 import '../models/utang_models.dart';
+import 'widgets/debt_form_sheet.dart';
 
 enum UtangViewState { standard, empty, loading, error }
 
@@ -42,11 +45,18 @@ class UtangScreen extends StatefulWidget {
 class _UtangScreenState extends State<UtangScreen> {
   final DateTime _referenceDate = DateTime(2026, 12, 7);
   final List<DebtRecord> _debts = List.of(UtangMockData.initial);
+  final ScrollController _filterScrollController = ScrollController();
 
   UtangViewState _viewState = UtangViewState.standard;
   bool _showArchived = false;
   DebtType? _typeFilter;
   bool _localHideAmounts = false;
+
+  @override
+  void dispose() {
+    _filterScrollController.dispose();
+    super.dispose();
+  }
 
   bool get _hideAmounts =>
       widget.onToggleHideAmounts != null ? widget.hideAmounts : _localHideAmounts;
@@ -69,264 +79,26 @@ class _UtangScreenState extends State<UtangScreen> {
       .where((d) => !d.isArchived && d.currency == currency)
       .fold(0.0, (sum, d) => sum + d.remainingBalance);
 
-  Future<void> _openDebtForm({DebtRecord? existing}) async {
-    final formKey = GlobalKey<FormState>();
-    DebtType debtType = existing?.debtType ?? DebtType.creditCards;
-    AppCurrency currency = existing?.currency ?? AppCurrency.php;
-    DateTime startDate = existing?.startDate ?? _referenceDate;
-    bool hasDueDate = existing?.dueDate != null;
-    DateTime dueDate =
-        existing?.dueDate ?? _referenceDate.add(const Duration(days: 30));
-    PaymentArrangement arrangement =
-        existing?.arrangement ?? PaymentArrangement.flexible;
-    String? statementLabel = existing?.statementLabel;
-
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final creditorCtrl =
-        TextEditingController(text: existing?.creditorName ?? '');
-    final amountCtrl = TextEditingController(
-      text: existing != null ? existing.originalAmount.toStringAsFixed(0) : '',
-    );
-    final monthlyCtrl = TextEditingController(
-      text: existing?.expectedMonthlyPayment != null
-          ? existing!.expectedMonthlyPayment!.toStringAsFixed(0)
-          : '',
-    );
-    final notesCtrl = TextEditingController(text: existing?.notes ?? '');
-
-    await AppBottomSheet.show<void>(
+  Future<void> _openDebtForm({DebtRecord? existing}) {
+    return DebtFormSheet.show(
       context,
-      title: existing == null ? 'Add Debt' : 'Edit Debt',
-      child: StatefulBuilder(
-        builder: (sheetCtx, setSheetState) {
-          final colors = sheetCtx.appColors;
-          return Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppTextField(
-                    controller: nameCtrl,
-                    label: 'Debt Name',
-                    hintText: 'e.g., BPI Credit Card, Laptop Installment',
-                    prefixIcon: Icons.receipt_long_outlined,
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Please enter a debt name';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppDropdownField<DebtType>(
-                    label: 'Debt Type',
-                    value: debtType,
-                    prefixIcon: Icons.category_outlined,
-                    items: DebtType.values
-                        .map(
-                          (t) => DropdownMenuItem(
-                            value: t,
-                            child: Text(t.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setSheetState(() => debtType = val);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    controller: creditorCtrl,
-                    label: 'Creditor Name (optional)',
-                    hintText: 'e.g., Bank, Store, or Person',
-                    prefixIcon: Icons.person_outline,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppCurrencySelector(
-                    label: 'Currency',
-                    selected: currency,
-                    onChanged: (c) => setSheetState(() => currency = c),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    controller: amountCtrl,
-                    label: 'Original Amount (${currency.code})',
-                    hintText: '0.00',
-                    prefixIcon: Icons.payments_outlined,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    validator: (val) {
-                      final parsed = double.tryParse(
-                        (val ?? '').replaceAll(',', '').trim(),
-                      );
-                      if (parsed == null || parsed <= 0) {
-                        return 'Enter an amount greater than 0';
-                      }
-                      if (existing != null && parsed < existing.totalPaid) {
-                        return 'Cannot be less than already paid (${CurrencyFormatter.format(existing.totalPaid, currency)})';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppDatePickerField(
-                    label: 'Start Date',
-                    selectedDate: startDate,
-                    onDateSelected: (d) => setSheetState(() => startDate = d),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      'Set a due date',
-                      style: Theme.of(sheetCtx).textTheme.titleSmall,
-                    ),
-                    value: hasDueDate,
-                    onChanged: (v) => setSheetState(() => hasDueDate = v),
-                  ),
-                  if (hasDueDate) ...[
-                    AppDatePickerField(
-                      label: 'Due Date',
-                      selectedDate: dueDate,
-                      onDateSelected: (d) => setSheetState(() => dueDate = d),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  AppDropdownField<PaymentArrangement>(
-                    label: 'Payment Arrangement',
-                    value: arrangement,
-                    items: PaymentArrangement.values
-                        .map(
-                          (a) => DropdownMenuItem(
-                            value: a,
-                            child: Text(a.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setSheetState(() => arrangement = val);
-                    },
-                  ),
-                  if (arrangement == PaymentArrangement.fixedMonthly) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      controller: monthlyCtrl,
-                      label: 'Expected Monthly Payment (optional)',
-                      hintText: '0.00',
-                      prefixIcon: Icons.calendar_month_outlined,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    controller: notesCtrl,
-                    label: 'Notes (optional)',
-                    hintText: 'Any helpful reminders or terms',
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  InkWell(
-                    onTap: () => setSheetState(() {
-                      statementLabel = statementLabel == null
-                          ? 'statement_${startDate.month}_${startDate.day}.pdf'
-                          : null;
-                    }),
-                    borderRadius: BorderRadius.circular(AppRadii.input),
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: colors.secondarySurface,
-                        borderRadius: BorderRadius.circular(AppRadii.input),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            statementLabel != null
-                                ? Icons.description_outlined
-                                : Icons.attach_file_outlined,
-                            color: statementLabel != null
-                                ? colors.primaryAccent
-                                : colors.secondaryText,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              statementLabel ??
-                                  'Attach statement or receipt (optional)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(sheetCtx).textTheme.bodyMedium,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppPrimaryButton(
-                    label: existing == null ? 'Save Debt' : 'Update Debt',
-                    icon: Icons.check_outlined,
-                    onPressed: () {
-                      if (!(formKey.currentState?.validate() ?? false)) return;
-                      final orig = double.parse(
-                        amountCtrl.text.replaceAll(',', '').trim(),
-                      );
-                      final expectedMonthly = double.tryParse(
-                        monthlyCtrl.text.replaceAll(',', '').trim(),
-                      );
-                      final updated = DebtRecord(
-                        id: existing?.id ??
-                            'd-${DateTime.now().millisecondsSinceEpoch}',
-                        name: nameCtrl.text.trim(),
-                        debtType: debtType,
-                        creditorName: creditorCtrl.text.trim().isEmpty
-                            ? null
-                            : creditorCtrl.text.trim(),
-                        originalAmount: orig,
-                        currency: currency,
-                        startDate: startDate,
-                        dueDate: hasDueDate ? dueDate : null,
-                        arrangement: arrangement,
-                        expectedMonthlyPayment:
-                            arrangement == PaymentArrangement.fixedMonthly
-                                ? expectedMonthly
-                                : null,
-                        notes: notesCtrl.text.trim().isEmpty
-                            ? null
-                            : notesCtrl.text.trim(),
-                        statementLabel: statementLabel,
-                        payments: existing?.payments ?? const [],
-                        isArchived: existing?.isArchived ?? false,
-                      );
-                      setState(() {
-                        if (existing == null) {
-                          _debts.insert(0, updated);
-                        } else {
-                          final idx =
-                              _debts.indexWhere((d) => d.id == existing.id);
-                          if (idx != -1) _debts[idx] = updated;
-                        }
-                        _viewState = UtangViewState.standard;
-                      });
-                      Navigator.of(sheetCtx).pop();
-                      AppNotifications.showSuccess(
-                        context,
-                        existing == null ? 'Debt added' : 'Debt updated',
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+      existing: existing,
+      referenceDate: _referenceDate,
+      onSave: (updated) {
+        setState(() {
+          if (existing == null) {
+            _debts.insert(0, updated);
+          } else {
+            final idx = _debts.indexWhere((d) => d.id == existing.id);
+            if (idx != -1) _debts[idx] = updated;
+          }
+          _viewState = UtangViewState.standard;
+        });
+        AppNotifications.showSuccess(
+          context,
+          existing == null ? 'Debt added' : 'Debt updated',
+        );
+      },
     );
   }
 
@@ -804,40 +576,55 @@ class _UtangScreenState extends State<UtangScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Active / Archived + DebtType filter
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _UtangFilterChip(
-                            label: 'Active',
-                            selected: !_showArchived && _typeFilter == null,
-                            onTap: () => setState(() {
-                              _showArchived = false;
-                              _typeFilter = null;
-                            }),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          for (final t in DebtType.values) ...[
+                    // Active / Archived + DebtType filter (horizontal scroll, no visible scrollbar)
+                    ScrollConfiguration(
+                      behavior: const _DebtFilterScrollBehavior(),
+                      child: SingleChildScrollView(
+                        key: const ValueKey('debt_filter_scroll'),
+                        controller: _filterScrollController,
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.only(
+                          left: 2,
+                          right: AppSpacing.md,
+                          bottom: AppSpacing.xs,
+                        ),
+                        child: Row(
+                          children: [
                             _UtangFilterChip(
-                              label: t.label,
-                              selected: !_showArchived && _typeFilter == t,
+                              label: 'Active',
+                              fallbackIcon: Icons.list_alt_outlined,
+                              selected: !_showArchived && _typeFilter == null,
                               onTap: () => setState(() {
                                 _showArchived = false;
-                                _typeFilter = t;
+                                _typeFilter = null;
                               }),
                             ),
                             const SizedBox(width: AppSpacing.xs),
+                            for (final t in DebtType.values) ...[
+                              _UtangFilterChip(
+                                label: t.label,
+                                svgAssetPath: t.svgAssetPath,
+                                fallbackIcon: t.fallbackIcon,
+                                selected: !_showArchived && _typeFilter == t,
+                                onTap: () => setState(() {
+                                  _showArchived = false;
+                                  _typeFilter = t;
+                                }),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                            ],
+                            _UtangFilterChip(
+                              label: 'Archived',
+                              fallbackIcon: Icons.archive_outlined,
+                              selected: _showArchived,
+                              onTap: () => setState(() {
+                                _showArchived = true;
+                                _typeFilter = null;
+                              }),
+                            ),
                           ],
-                          _UtangFilterChip(
-                            label: 'Archived',
-                            selected: _showArchived,
-                            onTap: () => setState(() {
-                              _showArchived = true;
-                              _typeFilter = null;
-                            }),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -862,6 +649,8 @@ class _UtangScreenState extends State<UtangScreen> {
                           currency: debt.currency,
                           dueDate: debt.dueDate ?? debt.startDate,
                           status: debt.statusOn(_referenceDate),
+                          svgAssetPath: debt.debtType.svgAssetPath,
+                          fallbackIcon: debt.debtType.fallbackIcon,
                           hideAmounts: _hideAmounts,
                           onTap: () => _openDebtDetails(debt),
                         ),
@@ -968,21 +757,55 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
+class _DebtFilterScrollBehavior extends MaterialScrollBehavior {
+  const _DebtFilterScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.unknown,
+      };
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class _UtangFilterChip extends StatelessWidget {
   const _UtangFilterChip({
     required this.label,
     required this.selected,
     required this.onTap,
+    this.svgAssetPath,
+    required this.fallbackIcon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final String? svgAssetPath;
+  final IconData fallbackIcon;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final fg = selected ? colors.primaryAccent : colors.secondaryText;
+
     return ChoiceChip(
+      avatar: CategorySvgIcon(
+        fallbackIcon: fallbackIcon,
+        svgAssetPath: svgAssetPath,
+        color: fg,
+        size: 16,
+      ),
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),
@@ -993,7 +816,7 @@ class _UtangFilterChip extends StatelessWidget {
         color: selected ? colors.primaryAccent : colors.border,
       ),
       labelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: selected ? colors.primaryAccent : colors.secondaryText,
+        color: fg,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
       ),
     );

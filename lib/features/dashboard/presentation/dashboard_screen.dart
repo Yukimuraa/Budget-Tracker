@@ -14,6 +14,7 @@ import '../../../core/widgets/debt_card.dart';
 import '../../../core/widgets/transaction_list_item.dart';
 import '../../transactions/models/transaction_models.dart';
 import '../../transactions/presentation/widgets/transaction_form_sheet.dart';
+import '../../utang/models/utang_models.dart';
 import '../models/dashboard_mock_data.dart';
 import 'widgets/total_balance_card.dart';
 
@@ -245,6 +246,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         currency: DashboardMockData.upcomingDebts[i].currency,
                         dueDate: DashboardMockData.upcomingDebts[i].dueDate,
                         status: DashboardMockData.upcomingDebts[i].status,
+                        svgAssetPath: DebtType.svgAssetForLabel(
+                          DashboardMockData.upcomingDebts[i].category,
+                        ),
+                        fallbackIcon: DebtType.fallbackIconForLabel(
+                          DashboardMockData.upcomingDebts[i].category,
+                        ),
                         hideAmounts: _hideAmounts,
                         onTap: () => widget.onNavigateTab(3),
                       ),

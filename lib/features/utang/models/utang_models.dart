@@ -1,14 +1,51 @@
+import 'package:flutter/material.dart';
+
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/debt_card.dart';
 
 enum DebtType {
-  creditCards('Credit Cards'),
-  loans('Loans'),
-  installments('Installments'),
-  borrowedMoney('Borrowed Money');
+  creditCards(
+    'Credit Cards',
+    'assets/icons/debt/credit-cards.svg',
+    Icons.credit_card_outlined,
+  ),
+  loans(
+    'Loans',
+    'assets/icons/debt/loans.svg',
+    Icons.account_balance_outlined,
+  ),
+  installments(
+    'Installments',
+    'assets/icons/debt/installments.svg',
+    Icons.calendar_month_outlined,
+  ),
+  borrowedMoney(
+    'Borrowed Money',
+    'assets/icons/debt/borrowed-money.svg',
+    Icons.handshake_outlined,
+  );
 
-  const DebtType(this.label);
+  const DebtType(this.label, this.svgAssetPath, this.fallbackIcon);
   final String label;
+  final String svgAssetPath;
+  final IconData fallbackIcon;
+
+  /// Resolves the custom SVG asset path from a display label (used by Home
+  /// summary cards that store category labels), or `null` when unmatched.
+  static String? svgAssetForLabel(String label) {
+    for (final type in DebtType.values) {
+      if (type.label == label) return type.svgAssetPath;
+    }
+    return null;
+  }
+
+  /// Resolves the fallback Material icon from a display label.
+  static IconData fallbackIconForLabel(String label) {
+    for (final type in DebtType.values) {
+      if (type.label == label) return type.fallbackIcon;
+    }
+    return Icons.receipt_outlined;
+  }
 }
 
 enum PaymentArrangement {

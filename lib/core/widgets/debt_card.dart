@@ -19,6 +19,8 @@ class DebtCard extends StatelessWidget {
     required this.currency,
     required this.dueDate,
     required this.status,
+    this.svgAssetPath,
+    this.fallbackIcon,
     this.hideAmounts = false,
     this.onTap,
   });
@@ -30,6 +32,8 @@ class DebtCard extends StatelessWidget {
   final AppCurrency currency;
   final DateTime dueDate;
   final DebtStatus status;
+  final String? svgAssetPath;
+  final IconData? fallbackIcon;
   final bool hideAmounts;
   final VoidCallback? onTap;
 
@@ -38,9 +42,6 @@ class DebtCard extends StatelessWidget {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final remaining = (originalAmount - paidAmount).clamp(0.0, originalAmount);
-    final progress = originalAmount <= 0
-        ? 0.0
-        : (paidAmount / originalAmount).clamp(0.0, 1.0);
 
     final (statusLabel, statusColor, statusBg, statusIcon) = switch (status) {
       DebtStatus.upcoming => (
@@ -88,7 +89,8 @@ class DebtCard extends StatelessWidget {
             Row(
               children: [
                 CategoryIconBadge(
-                  icon: Icons.receipt_outlined,
+                  icon: fallbackIcon ?? Icons.receipt_outlined,
+                  svgAssetPath: svgAssetPath,
                   tone: CategoryTone.warm,
                   size: 40,
                 ),
@@ -141,16 +143,6 @@ class DebtCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 6,
-                backgroundColor: colors.secondarySurface,
-                valueColor: AlwaysStoppedAnimation<Color>(colors.secondaryAccent),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

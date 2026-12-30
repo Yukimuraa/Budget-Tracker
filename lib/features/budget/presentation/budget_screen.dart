@@ -10,11 +10,11 @@ import '../../../core/widgets/app_dialogs.dart';
 import '../../../core/widgets/app_header_actions.dart';
 import '../../../core/widgets/app_selectors.dart';
 import '../../../core/widgets/app_state_views.dart';
-import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/budget_progress_bar.dart';
 import '../../../core/widgets/transaction_list_item.dart';
 import '../../transactions/models/transaction_models.dart';
 import '../models/budget_models.dart';
+import 'widgets/budget_form_sheet.dart';
 
 enum BudgetViewState { standard, empty, loading, error }
 
@@ -70,188 +70,37 @@ class _BudgetScreenState extends State<BudgetScreen> {
       .where((b) => b.currency == currency)
       .fold(0.0, (s, b) => s + b.spent);
 
-  Future<void> _openBudgetForm({BudgetRecord? existing}) async {
-    final formKey = GlobalKey<FormState>();
-    AppCurrency currency = existing?.currency ?? AppCurrency.php;
-    String category = existing?.category ?? BudgetMockData.categories.first;
-    int month = existing?.month ?? _selectedMonth;
-    int year = existing?.year ?? _selectedYear;
-
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final limitCtrl = TextEditingController(
-      text: existing != null ? existing.monthlyLimit.toStringAsFixed(0) : '',
-    );
-
-    await AppBottomSheet.show<void>(
+  Future<void> _openBudgetForm({BudgetRecord? existing}) {
+    return BudgetFormSheet.show(
       context,
-      title: existing == null ? 'Add Budget' : 'Edit Budget',
-      child: StatefulBuilder(
-        builder: (sheetCtx, setSheetState) {
-          return Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppTextField(
-                    controller: nameCtrl,
-                    label: 'Budget Name',
-                    hintText: 'e.g., Home Groceries',
-                    prefixIcon: Icons.label_outline,
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'Please enter a budget name';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppCurrencySelector(
-                    label: 'Currency',
-                    selected: currency,
-                    onChanged: (c) => setSheetState(() => currency = c),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    controller: limitCtrl,
-                    label: 'Monthly Limit (${currency.code})',
-                    hintText: '0.00',
-                    prefixIcon: Icons.payments_outlined,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    validator: (val) {
-                      final parsed = double.tryParse(
-                        (val ?? '').replaceAll(',', '').trim(),
-                      );
-                      if (parsed == null || parsed <= 0) {
-                        return 'Enter a monthly limit greater than 0';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppDropdownField<String>(
-                    label: 'Category',
-                    value: category,
-                    prefixIcon: Icons.category_outlined,
-                    items: BudgetMockData.categories
-                        .map(
-                          (c) => DropdownMenuItem(value: c, child: Text(c)),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setSheetState(() => category = val);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppDropdownField<int>(
-                          label: 'Month',
-                          value: month,
-                          items: List.generate(12, (idx) {
-                            final m = idx + 1;
-                            return DropdownMenuItem(
-                              value: m,
-                              child: Text(BudgetMockData.monthNames[idx]),
-                            );
-                          }),
-                          onChanged: (val) {
-                            if (val != null) setSheetState(() => month = val);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: AppDropdownField<int>(
-                          label: 'Year',
-                          value: year,
-                          items: const [2025, 2026, 2027]
-                              .map(
-                                (y) => DropdownMenuItem(
-                                  value: y,
-                                  child: Text('$y'),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) setSheetState(() => year = val);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppPrimaryButton(
-                    label: existing == null ? 'Save Budget' : 'Update Budget',
-                    icon: Icons.check_outlined,
-                    onPressed: () {
-                      if (!(formKey.currentState?.validate() ?? false)) return;
-                      final limit = double.parse(
-                        limitCtrl.text.replaceAll(',', '').trim(),
-                      );
-                      final updated = BudgetRecord(
-                        id: existing?.id ??
-                            'b-${DateTime.now().millisecondsSinceEpoch}',
-                        name: nameCtrl.text.trim(),
-                        category: category,
-                        currency: currency,
-                        monthlyLimit: limit,
-                        spent: existing?.spent ?? 0,
-                        month: month,
-                        year: year,
-                      );
-                      setState(() {
-                        if (existing == null) {
-                          _budgets.add(updated);
-                        } else {
-                          final idx =
-                              _budgets.indexWhere((b) => b.id == existing.id);
-                          if (idx != -1) _budgets[idx] = updated;
-                        }
-                        _selectedMonth = month;
-                        _selectedYear = year;
-                        _viewState = BudgetViewState.standard;
-                      });
-                      Navigator.of(sheetCtx).pop();
-                      AppNotifications.showSuccess(
-                        context,
-                        existing == null ? 'Budget created' : 'Budget updated',
-                      );
-                    },
-                  ),
-                  if (existing != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    AppSecondaryButton(
-                      label: 'Delete Budget',
-                      icon: Icons.delete_outline,
-                      onPressed: () async {
-                        final confirmed = await AppConfirmDialog.show(
-                          sheetCtx,
-                          title: 'Delete budget?',
-                          message:
-                              'Remove "${existing.name}" for ${BudgetMockData.monthNames[existing.month - 1]} ${existing.year}?',
-                          confirmLabel: 'Delete',
-                          isDestructive: true,
-                        );
-                        if (!confirmed || !mounted) return;
-                        setState(() {
-                          _budgets.removeWhere((b) => b.id == existing.id);
-                        });
-                        if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                        AppNotifications.showSuccess(context, 'Budget deleted');
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+      existing: existing,
+      initialMonth: _selectedMonth,
+      initialYear: _selectedYear,
+      onSave: (updated) {
+        setState(() {
+          if (existing == null) {
+            _budgets.add(updated);
+          } else {
+            final idx = _budgets.indexWhere((b) => b.id == existing.id);
+            if (idx != -1) _budgets[idx] = updated;
+          }
+          _selectedMonth = updated.month;
+          _selectedYear = updated.year;
+          _viewState = BudgetViewState.standard;
+        });
+        AppNotifications.showSuccess(
+          context,
+          existing == null ? 'Budget created' : 'Budget updated',
+        );
+      },
+      onDelete: existing == null
+          ? null
+          : () async {
+              setState(() {
+                _budgets.removeWhere((b) => b.id == existing.id);
+              });
+              AppNotifications.showSuccess(context, 'Budget deleted');
+            },
     );
   }
 
@@ -487,6 +336,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                                   budget.category,
                                   TransactionType.expense,
                                 ),
+                                showProgressBar: false,
                                 hideAmounts: _hideAmounts,
                               ),
                             ],
